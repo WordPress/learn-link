@@ -78,10 +78,14 @@ require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress.php
 ```
 
 `uninstall.php` has its own explicit class list and still loads the existing
-Learn and secret classes. Load the module there too, using that file's path
-convention; the client and card renderer are not needed during uninstall:
+Learn and secret classes. Load all three Phase 1 classes there too, using that
+file's path convention. The uninstall itself only calls the module, but
+`bin/test-roles.php` requires every non-screen class loaded by the plugin to be
+available to the uninstall request:
 
 ```php
+require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-client.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-progress-card.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-progress.php';
 ```
 
@@ -1014,9 +1018,9 @@ return array(
 ```
 
 In `bin/test-mail-catalog.php`, update the number of non-WordPress and
-non-Two-Factor messages from `110` to `111`. Once the Learn progress module is
+non-Two-Factor messages from `124` to `125`. Once the Learn progress module is
 present in the plugin, the source scan also finds this literal context, so
-update that assertion from `37` to `38`. Keep the existing assertions that
+update that assertion from `46` to `47`. Keep the existing assertions that
 every source context is cataloged and every catalog entry is sent; they
 must pass without a special-case exclusion.
 
