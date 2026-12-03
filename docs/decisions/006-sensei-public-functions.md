@@ -11,6 +11,8 @@ The Learn half has to read a learner's course and lesson status and quiz grades 
 
 We asked the Sensei team in [Automattic/sensei#8336](https://github.com/Automattic/sensei/issues/8336). On 19 October they answered that Sensei has no official REST API and that one is not a short-term goal; that the public functions we listed are generally suitable, but `Sensei_Utils::user_lesson_status()` still reads comments directly; and that the repositories cover both stores but are `@internal` and may change, so any calls should stay in one place.
 
+We linked this record there on 27 November. On 30 November they answered that the two repository calls below remain appropriate, though still `@internal`, and that the caveat about `user_lesson_status()` still applies: before enabling the tables storage, they recommend reading lesson and quiz statuses through their respective progress repositories too. For testing, they recommend a lesson completed after the tables storage is enabled with synchronization back to comments disabled, which checks that the reader sees the latest progress when the comments have not been updated. Comparing matching data in both stores would not catch that dependency.
+
 ## Decision
 
 The reader, `learn/learn-progress-api/inc/reader.php`, uses Sensei's public functions, including `Sensei_Utils::user_lesson_status()`, wherever one gives what the contract needs. For two facts no public function does, it reads two of Sensei's `@internal` repositories: `Sensei()->quiz_submission_repository->get()`, to tell whether a quiz was graded, and `Sensei()->course_progress_repository->get()`, for the course's start and completion dates. Both calls only read. Every Sensei call, these two included, lives in that one file, as the Sensei team advised, so a change in a repository's interface touches one file. The reader only reads: it never enrolls, starts or changes anything.
@@ -27,4 +29,6 @@ The public functions it uses: `Sensei_Utils::user_lesson_status()`, `Sensei_Util
 
 - learn.wordpress.org reads the comment storage (WordPress/Learn#3732, 17 November 2026), which is the store `user_lesson_status()` reads. It is also the store the team tested first.
 - On a throwaway site with the tables turned on, `tests/compare-storage.php` found no difference between the two stores for learners 04, 07, 11, 14 and 17 on Sensei 4.27.0 (`ALL PASS (18 checks)`, #3). The details are in [`learn/docs/sensei-storage.md`](../../learn/docs/sensei-storage.md), section 5.
-- If Learn ever turns on the tables repository, or upgrades Sensei, rerun the comparison and the integration suites first.
+- That comparison used matching data in both stores, so it does not show that the reader works when the comments are not updated: `user_lesson_status()` would miss that progress.
+- Before Learn turns on the tables storage, the reader should read lesson and quiz statuses through the progress repositories, as the Sensei team recommends, still only to read and only in `reader.php`. The tests need a lesson completed after the switch, with synchronization back to comments turned off (#73 or #75).
+- Before Learn turns on the tables storage, or upgrades Sensei, also rerun the comparison and the integration suites.
