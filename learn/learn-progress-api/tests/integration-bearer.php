@@ -127,11 +127,12 @@ ck(
 // SEC-01, SEC-02, SEC-03: missing, Basic, short Bearer, and unknown 43-char token all answer 401.
 $unknown_token = Tokens\mint();
 $auth_failures = array(
-	'missing Authorization header' => array(),
-	'Basic header'                 => array( 'Authorization' => 'Basic dXNlcjpwYXNz' ),
-	'short Bearer token'           => array( 'Authorization' => 'Bearer abc' ),
-	'42-character Bearer token'    => array( 'Authorization' => 'Bearer ' . substr( $unknown_token, 0, 42 ) ),
-	'unknown 43-character token'   => array( 'Authorization' => 'Bearer ' . $unknown_token ),
+	'missing Authorization header'   => array(),
+	'Basic header'                   => array( 'Authorization' => 'Basic dXNlcjpwYXNz' ),
+	'short Bearer token'             => array( 'Authorization' => 'Bearer abc' ),
+	'extra spaces in Bearer header'  => array( 'Authorization' => 'Bearer  ' . $unknown_token ),
+	'42-character Bearer token'      => array( 'Authorization' => 'Bearer ' . substr( $unknown_token, 0, 42 ) ),
+	'unknown 43-character token'     => array( 'Authorization' => 'Bearer ' . $unknown_token ),
 );
 
 foreach ( $auth_failures as $label => $headers ) {
@@ -197,7 +198,7 @@ ck(
 	array( 200, 'learnlink-learner-07' )
 );
 
-// SEC-06: token of learner 07 with ?user_id=<learner 08> still returns learner 07's data.
+// SEC-06: token of learner 07 with ?user_id, ?user, ?author, or X-User for learner 08 still returns learner 07's data.
 $res_sec06 = bearer_dispatch(
 	'GET',
 	'/learn-progress/v1/me',
@@ -206,21 +207,32 @@ $res_sec06 = bearer_dispatch(
 		'user'    => $learner_08->user_login,
 		'author'  => $learner_08->ID,
 	),
-	$auth_07
+	array_merge(
+		$auth_07,
+		array( 'X-User' => (string) $learner_08->ID )
+	)
 );
 ck(
-	'SEC-06 token for learner 07 with ?user_id=learner_08 still returns learner 07',
+	'SEC-06 token for learner 07 with ?user_id, ?user, ?author, and X-User for learner 08 still returns learner 07',
 	$res_sec06['body']['learner']['wporg_username'],
 	'learnlink-learner-07'
 );
 
-// SEC-07: a valid Learn Link token does not authenticate /wp/v2/users/me or set current user.
+// SEC-07: a valid Learn Link token does not authenticate /wp/v2/users/me or /wp/v2/posts?status=private, or set current user.
 wp_set_current_user( 0 );
 $wp_users_me = bearer_dispatch( 'GET', '/wp/v2/users/me', array(), $auth_07 );
 ck(
 	'SEC-07 valid Learn Link token on /wp/v2/users/me answers 401 and leaves current user 0',
 	array( $wp_users_me['status'], get_current_user_id() ),
 	array( 401, 0 )
+);
+
+wp_set_current_user( 0 );
+$wp_private_posts = bearer_dispatch( 'GET', '/wp/v2/posts', array( 'status' => 'private' ), $auth_07 );
+ck(
+	'SEC-07 valid Learn Link token on /wp/v2/posts?status=private is refused and leaves current user 0',
+	array( in_array( $wp_private_posts['status'], array( 400, 401, 403 ), true ), get_current_user_id() ),
+	array( true, 0 )
 );
 
 // SEC-08: ?courses=<outside whitelist> is ignored; narrowing to one course returns only that course.

@@ -271,28 +271,28 @@ wpcpm_learn_client_check( 'a non-text username does not match', WPCPM_Learn_Clie
 
 $wpcpm_bad             = $wpcpm_valid;
 $wpcpm_bad['contract'] = 'learn-progress/2';
-wpcpm_learn_client_check( 'another contract version is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 another contract version is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                                  = $wpcpm_valid;
 $wpcpm_bad['learner']['wporg_username']     = '   ';
-wpcpm_learn_client_check( 'an empty username is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 an empty username is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                 = $wpcpm_valid;
 $wpcpm_bad['generated_at'] = '2026-10-14 09:12:33';
-wpcpm_learn_client_check( 'a date without T and Z is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 a date without T and Z is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                 = $wpcpm_valid;
 $wpcpm_bad['generated_at'] = '2026-02-31T09:12:33Z';
-wpcpm_learn_client_check( 'an impossible calendar date is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 an impossible calendar date is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad            = $wpcpm_valid;
 $wpcpm_bad['courses'] = array( 'course' => array() );
-wpcpm_learn_client_check( 'courses must be a list', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 courses must be a list', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_with_unknown            = $wpcpm_valid;
 $wpcpm_with_unknown['private'] = 'must not survive';
 $wpcpm_parsed                  = WPCPM_Learn_Client::parse( $wpcpm_with_unknown );
-wpcpm_learn_client_check( 'unknown top-level fields are not normalized', array_key_exists( 'private', $wpcpm_parsed ), false );
+wpcpm_learn_client_check( 'SEC-14 unknown top-level fields are not normalized', array_key_exists( 'private', $wpcpm_parsed ), false );
 
 foreach ( array( 'learner', 'generated_at', 'courses', 'contract' ) as $wpcpm_field ) {
 	$wpcpm_bad = $wpcpm_valid;
@@ -319,33 +319,33 @@ wpcpm_learn_client_check( 'a never-enrolled course keeps a null enrollment date'
 
 $wpcpm_bad                              = $wpcpm_valid;
 $wpcpm_bad['courses'][0]['course_id']   = '297853';
-wpcpm_learn_client_check( 'a course ID must be an integer', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 a course ID must be an integer', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                            = $wpcpm_valid;
 $wpcpm_bad['courses'][0]['status']    = 'almost-finished';
-wpcpm_learn_client_check( 'an unknown course status is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 an unknown course status is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                                 = $wpcpm_valid;
 $wpcpm_bad['courses'][0]['enrolled_at']    = '2026-10-12';
-wpcpm_learn_client_check( 'a malformed course date is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 a malformed course date is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_high                                  = $wpcpm_valid;
-$wpcpm_high['courses'][0]['progress_percent'] = 140;
+$wpcpm_high['courses'][0]['progress_percent'] = 999;
 $wpcpm_high                                  = WPCPM_Learn_Client::parse( $wpcpm_high );
-wpcpm_learn_client_check( 'a percentage above 100 is capped', $wpcpm_high['courses'][297853]['percent'], 100 );
+wpcpm_learn_client_check( 'SEC-14 a percentage above 100 is capped', $wpcpm_high['courses'][297853]['percent'], 100 );
 
 $wpcpm_low                                  = $wpcpm_valid;
 $wpcpm_low['courses'][0]['progress_percent'] = -20;
 $wpcpm_low                                  = WPCPM_Learn_Client::parse( $wpcpm_low );
-wpcpm_learn_client_check( 'a percentage below zero is floored', $wpcpm_low['courses'][297853]['percent'], 0 );
+wpcpm_learn_client_check( 'SEC-14 a percentage below zero is floored', $wpcpm_low['courses'][297853]['percent'], 0 );
 
 $wpcpm_bad                                   = $wpcpm_valid;
 $wpcpm_bad['courses'][0]['progress_percent'] = '50';
-wpcpm_learn_client_check( 'a percentage written as text is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 a percentage written as text is refused', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 $wpcpm_bad                            = $wpcpm_valid;
 $wpcpm_bad['courses'][0]['lessons']   = array( 'lesson' => array() );
-wpcpm_learn_client_check( 'lessons must be a list', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
+wpcpm_learn_client_check( 'SEC-14 lessons must be a list', WPCPM_Learn_Client::parse( $wpcpm_bad )->get_error_code(), 'wpcpm_learn_bad_answer' );
 
 foreach ( array( 'course_id', 'status', 'enrolled_at', 'completed_at', 'progress_percent', 'lessons' ) as $wpcpm_field ) {
 	$wpcpm_bad = $wpcpm_valid;

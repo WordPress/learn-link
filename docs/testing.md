@@ -59,12 +59,12 @@ To run a single integration suite, pass its path to `studio wp eval-file` instea
 | `integration-grants.php` | Integration | 50 |
 | `integration-authorize.php` | Integration | 67 |
 | `integration-token.php` | Integration | 53 |
-| `integration-bearer.php` | Integration | 28 |
+| `integration-bearer.php` | Integration | 30 |
 | `integration-connections.php` | Integration | 48 |
 | `integration-privacy.php` | Integration | 22 |
 | `contract-roundtrip.php` | Integration (C-13) | 56 |
-| **Integration total** | **9 suites** | **451** |
-| **Learn half total** | **14 suites** | **561** |
+| **Integration total** | **9 suites** | **453** |
+| **Learn half total** | **14 suites** | **563** |
 
 ### Last verified Learn run
 
@@ -73,7 +73,7 @@ To run a single integration suite, pass its path to `studio wp eval-file` instea
 - **WordPress:** 7.1.5
 - **Sensei LMS:** 4.27.0
 - **PHP:** 8.4.26 (CLI) / 8.4.27 (Studio WP-CLI)
-- **Result:** `ALL PASS (5 suites, 110 checks)` and `ALL PASS (9 suites, 451 checks)`
+- **Result:** `ALL PASS (5 suites, 110 checks)` and `ALL PASS (9 suites, 453 checks)`
 
 ## Dashboard half
 
