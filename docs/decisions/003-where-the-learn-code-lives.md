@@ -1,7 +1,7 @@
 # 003. Where the Learn code lives
 
 - **Status:** Open
-- **Date:** 2026-11-18 (last update)
+- **Date:** 2026-12-03 (last update)
 - **Decided by:** the WordPress Meta team (Learn), decision 6 in #2
 - **Issue:** #2, and WordPress/Learn#3732
 
@@ -14,6 +14,8 @@ We asked the Learn team in [WordPress/Learn#3732](https://github.com/WordPress/L
 ## Decision
 
 Not decided yet. Until the Learn team decides, the Learn half stays a small standalone plugin, `learn-progress-api`, written so that it can move into `wporg-learn/inc/` unchanged: its own namespace, the `wporg-learn` text domain, and the code that reads Sensei kept apart from the consent and token parts, so the reader can move on its own.
+
+The pull request to WordPress/Learn proposes the module: the files together in `wporg-learn/inc/learn-progress-api/`, loaded by one `require_once` in `wporg-learn.php` (Maciej, #77, 3 December 2026). This record stays open, because the Learn team still decides where the code finally lives.
 
 ## Alternatives considered
 
