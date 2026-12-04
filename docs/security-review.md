@@ -155,3 +155,41 @@ While the `learn_enabled` switch is off, which is the default, the handlers are 
 - **Outputs:** none to a visitor. It stores the number of reads that worked and failed.
 - **Why it cannot return another learner's data:** each student is read with their own token (`dashboard/includes/modules/class-wpcpm-learn-progress-sync.php:444`). An answer for a different username is refused, and the cache stays as it was (`dashboard/includes/modules/class-wpcpm-learn-progress-sync.php:501`).
 - **Tests:** SEC-13 and SEC-20 in `test-learn-progress-sync.php`.
+
+## 3. The technical guide's checklist, point by point
+
+Section 6 of the technical guide, "Security checklist for the Learn half". The quotes are its own words.
+
+| # | Requirement | Defense | Test |
+|---|---|---|---|
+| 1 | "Authenticate the token inside each learn-progress route's permission callback. Never use the determine_current_user filter for it, or the token would work on every other route of Learn too." | `GET /me` authenticates in its permission callback (`learn/learn-progress-api/inc/rest.php:46`). The code never hooks `determine_current_user` and never calls `wp_set_current_user()`. See the note below for `DELETE /token` | SEC-07 |
+| 2 | "Store only a hash of each token; compare with hash_equals(). Tokens are 32 random bytes." | `random_bytes( 32 )` (`learn/learn-progress-api/inc/tokens.php:22`), a keyed SHA-256 hash (`learn/learn-progress-api/inc/tokens.php:36`) and `hash_equals()` (`learn/learn-progress-api/inc/tokens.php:109`) | SEC-17, `test-tokens-pure.php` |
+| 3 | "The redirect address must match a registered one exactly. "state" is single use. PKCE uses S256 only. Codes last 10 minutes and work once." | Exact comparison (`learn/learn-progress-api/inc/authorize.php:180`); `state` deleted on first use (`dashboard/includes/modules/class-wpcpm-learn-progress.php:730`); S256 only (`learn/learn-progress-api/inc/authorize.php:181`); ten minutes (`learn/learn-progress-api/inc/grants.php:82`); one use (`learn/learn-progress-api/inc/exchange.php:139`) | SEC-09, SEC-10, SEC-11 |
+| 4 | "The consent form has a nonce and works only for a signed-in learner." | The session (`learn/learn-progress-api/inc/authorize.php:97`) and the nonce (`learn/learn-progress-api/inc/authorize.php:110`) | SEC-12 |
+| 5 | "Rate-limit reads per token (the spec suggests 60 an hour) and answer 429 with Retry-After." | 60 (`learn/learn-progress-api/inc/rate.php:15`), counted before anything is read (`learn/learn-progress-api/inc/rest.php:147`); the header (`learn/learn-progress-api/inc/rest.php:252`) | SEC-16 |
+| 6 | "Responses carry Cache-Control: no-store. Logs never contain tokens or codes." | Added to every answer of these routes, errors included (`learn/learn-progress-api/inc/rest.php:247`). Neither half writes to a log: there is no `error_log()` call | SEC-21, SEC-18 |
+| 7 | "Offer the WordPress privacy tools: export and erase a learner's grants." | The exporter (`learn/learn-progress-api/inc/privacy.php:65`) and the eraser (`learn/learn-progress-api/inc/privacy.php:164`) | `integration-privacy.php` |
+
+**Note on point 1.** `POST /token` and `DELETE /token` have an open permission callback. `POST /token` has no token to check yet: the code and its verifier authenticate it. `DELETE /token` does check the token, but in its callback (`learn/learn-progress-api/inc/rest.php:63`, `learn/learn-progress-api/inc/rest.php:191`). It must accept a grant that a Learn administrator already withdrew, which the permission callback of `GET /me` refuses, and it does not count toward the read limit. So it meets the point's purpose, that the token opens nothing else, but not its letter.
+
+## 4. OWASP API Security Top 10 (2023)
+
+**API1 Broken Object Level Authorization.** This is the main risk of an endpoint that returns a person's results. No learner identifier is accepted by a route that returns progress. The learner comes from the grant, and the grant from the token (`learn/learn-progress-api/inc/rest.php:153`). Section 2 shows it route by route, and SEC-06 tests it.
+
+**API2 Broken Authentication.** Tokens and codes are 32 random bytes, stored only as keyed hashes. PKCE ties the code to the server that asked for it, the code works once, and a reused code deletes the grant (`learn/learn-progress-api/inc/exchange.php:119`). A malformed token and an unknown one get the same answer. Known limit: a token has no expiry date. It ends when it is withdrawn, when the learner approves the same client again, or when the learner's account is deleted.
+
+**API3 Broken Object Property Level Authorization.** The body is built field by field from the contract, not by returning a WordPress object (`learn/learn-progress-api/inc/response.php:42`). It has no email address and no numeric user ID. No route writes a property that the request names.
+
+**API4 Unrestricted Resource Consumption.** A token reads 60 times an hour (`learn/learn-progress-api/inc/rate.php:44`). An address can fail ten exchanges a minute (`learn/learn-progress-api/inc/exchange.php:215`). Known limits: both counters are transients, so requests that arrive at the same moment can pass slightly over them. The address is `REMOTE_ADDR` (`learn/learn-progress-api/inc/exchange.php:253`), so behind a proxy the server has to set it to the real client. That is a deployment question for the Meta team.
+
+**API5 Broken Function Level Authorization.** Withdrawing and reopening a connection check the capability first and the nonce second, on both sites (`learn/learn-progress-api/inc/connections.php:310`, `dashboard/includes/modules/class-wpcpm-learn-progress.php:835`). SEC-19 tests people without the capability.
+
+**API6 Unrestricted Access to Sensitive Business Flows.** The sensitive flow is connecting an account. It needs a session on both sites, a nonce on both sites and the learner's own approval, and the page cannot be framed (`learn/learn-progress-api/inc/authorize.php:374`). A withdrawn student cannot connect again until an Administrator allows it (`dashboard/includes/modules/class-wpcpm-learn-progress.php:745`).
+
+**API7 Server Side Request Forgery.** Learn makes no request to an address it receives: the redirect address is only sent to the browser, and only when it is registered. The Dashboard calls one address, the `learn_base_url` setting (`dashboard/includes/modules/class-wpcpm-learn-client.php:397`), and never follows a redirect, so a token cannot be carried to another host (`dashboard/includes/modules/class-wpcpm-learn-client.php:603`). Known limit: whoever can edit the plugin's settings chooses that address. In version 1.123.98 the settings accept only HTTPS, or plain HTTP to `localhost` on a site marked as local.
+
+**API8 Security Misconfiguration.** The Dashboard half is off by default (`dashboard/includes/modules/class-wpcpm-learn-progress.php:66`). The Learn half has no client until one is registered (`learn/learn-progress-api/inc/clients.php:22`): without one, the consent screen answers 400, an exchange gets an error, and no new token can be issued. A malformed client is treated as no client (`learn/learn-progress-api/inc/clients.php:35`). Answers are not cacheable, and the consent page sends `X-Frame-Options` and `Referrer-Policy`.
+
+**API9 Improper Inventory Management.** There is one version, `learn-progress/v1` (`learn/learn-progress-api/inc/rest.php:19`), described by a frozen [contract](../contract/learn-progress-v1.md). Section 2 is the inventory of everything that answers a request.
+
+**API10 Unsafe Consumption of APIs.** The Dashboard does not trust Learn's answer. `parse()` refuses an unknown contract, an unknown status, a wrong type or a repeated ID (`dashboard/includes/modules/class-wpcpm-learn-client.php:51`), and it clamps percentages and grades. Learn's error messages are never shown: the Dashboard uses its own words. The card escapes every value. SEC-14 and SEC-15 test both.
