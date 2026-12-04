@@ -193,3 +193,85 @@ Section 6 of the technical guide, "Security checklist for the Learn half". The q
 **API9 Improper Inventory Management.** There is one version, `learn-progress/v1` (`learn/learn-progress-api/inc/rest.php:19`), described by a frozen [contract](../contract/learn-progress-v1.md). Section 2 is the inventory of everything that answers a request.
 
 **API10 Unsafe Consumption of APIs.** The Dashboard does not trust Learn's answer. `parse()` refuses an unknown contract, an unknown status, a wrong type or a repeated ID (`dashboard/includes/modules/class-wpcpm-learn-client.php:51`), and it clamps percentages and grades. Learn's error messages are never shown: the Dashboard uses its own words. The card escapes every value. SEC-14 and SEC-15 test both.
+
+## 5. Results of SEC-01 to SEC-21
+
+Wilberth's rows were run on December 3, 2026, on this branch with the code of `179cd87`: WordPress 7.1.5, Sensei LMS 4.26.4, PHP 8.4.27. The HTTP checks ran; none was skipped. `integration-authorize.php` passed with 73 checks, `integration-token.php` with 56, and `integration-grants.php` with 50.
+
+| ID | What it checks | Owner | Suite | Check label | Result |
+|---|---|---|---|---|---|
+| SEC-01 | No token | Rafael | | | **Pending** |
+| SEC-02 | An unknown token | Rafael | | | **Pending** |
+| SEC-03 | A malformed token | Rafael | | | **Pending** |
+| SEC-04 | A deleted token | Rafael | | | **Pending** |
+| SEC-05 | A grant withdrawn on Learn | Rafael | | | **Pending** |
+| SEC-06 | Another learner's data (BOLA) | Rafael | | | **Pending** |
+| SEC-07 | The token on other routes | Rafael | | | **Pending** |
+| SEC-08 | Widening the course list | Rafael | | | **Pending** |
+| SEC-09 | Open redirect | Wilberth | `integration-authorize.php` | `user <id>: a foreign host gives 400 and no redirect`, and the same for `another port` and `a trailing slash on the address`, signed out and signed in | Pass. The labels do not carry the ID yet |
+| SEC-10 | PKCE downgrade | Wilberth | `integration-authorize.php` | `user <id>: method plain gives 400 and no redirect`, signed out and signed in | Pass. The label does not carry the ID yet |
+| SEC-11 | Reusing a code (Learn) | Wilberth | `integration-token.php` | `SEC-11 the same code again: invalid_grant`; `SEC-11 the grant is deleted`; `SEC-11 the token no longer finds anything` | Pass |
+| SEC-11 | Reusing the `state`, or another user's (Dashboard) | Pedro | | | **Pending** |
+| SEC-12 | Consent without a nonce | Wilberth | `integration-authorize.php` | `SEC-12 POST with no nonce: 403 and no redirect`; `SEC-12 POST with a wrong nonce: 403 and no redirect`; `SEC-12 no grant after a refused POST` | Pass |
+| SEC-12 | Consent inside a frame | Wilberth | `integration-authorize.php` | `HTTP form: X-Frame-Options DENY and Referrer-Policy no-referrer` | Pass, by the header. The label does not carry the ID yet |
+| SEC-13 | Another person's identity | Pedro | | | **Pending** |
+| SEC-14 | Altered or malicious data | Rafael | | | **Pending** |
+| SEC-15 | Escaping | Pedro | | | **Pending** |
+| SEC-16 | The read limit | Rafael | | | **Pending** |
+| SEC-17 | Secrets at rest (Learn) | Wilberth | `integration-grants.php`, and by hand | `SEC-17 no stored value contains an issued token or code` | Pass. In the database, the one grant present stores 64 hexadecimal characters |
+| SEC-17 | Secrets at rest (the sealed token) | Pedro | | | **Pending** |
+| SEC-18 | Secrets in the history | Wilberth | By hand | Section 6 | Pass |
+| SEC-18 | Secrets in the Learn log | Wilberth | By hand | Section 6 | Pass |
+| SEC-18 | Secrets in the Dashboard log | Wilberth | By hand | Section 6 | Pass |
+| SEC-19 | Who may withdraw | Pedro | | | **Pending** |
+| SEC-20 | The switch is off | Pedro | | | **Pending** |
+| SEC-21 | `Cache-Control: no-store` | Rafael | | | **Pending** |
+
+SEC-18 is manual by nature: it looks at the repository and at a site's log, not at the code's behavior.
+
+## 6. Secret search over the history (SEC-18)
+
+The search covers every local and remote branch: 297 commits, of which 142 are merges. `git log -p` leaves out the changes of a merge, so `-m` adds them. It repeats lines, so the distinct values are what counts.
+
+```sh
+L='git log --all -p -m --no-color'
+
+$L | grep -aciE 'pkce'     # control: must be more than 0
+$L | grep -acE  'Bearer [A-Za-z0-9_-]{43}|-----BEGIN'
+$L | grep -aiE  'password[[:space:]]*[:=]' | sort -u
+$L | grep -aoE  'pat[A-Za-z0-9]{14}\.|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9]{22}|AKIA[0-9A-Z]{16}|xox[baprs]-' | sort -u
+$L | grep -aoE  '(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)' | sed -E 's/[^A-Za-z0-9_-]//g' | sort | uniq -c
+$L | grep -aE '^[+-]' | grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | sort -u
+```
+
+Result on December 3, 2026:
+
+| Pattern | Matches | Explanation |
+|---|---|---|
+| Control (`pkce`) | 457 lines | The search reads the history |
+| A Bearer token of 43 characters, or a private key | 0 | |
+| `password:` or `password=` | 0 | |
+| Airtable, GitHub, AWS and Slack keys | 0 | |
+| Any string of 43 characters, the length of a token | 3 distinct values | `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM` and `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk` are the public example of RFC 7636, appendix B. `ABCdefGHIjklMNOpqrSTUvwxYZ_0123456789-abcde` is an invented value in the tests |
+| Email addresses in the changes | Only `example.test` addresses, and `git@github.com` | Invented data, and the address of a Git remote |
+
+Once this page is in the history, the second and third searches also match its own text: the `-----BEGIN` pattern and the `password` examples above. Those matches are expected.
+
+**Logs.** On the Learn site, with `WP_DEBUG_LOG` on, the suites `authorize`, `token`, `bearer`, `me` and `connections` ran and all passed. They include a consent request and a code exchange over HTTP. The log held one line, the control line written on purpose, and no token, code or `Bearer` header:
+
+```sh
+grep -cE 'Bearer |[?&]code=|(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)' wp-content/debug.log
+```
+
+On both sites, with `WP_DEBUG_LOG` on, a whole connection then ran in a browser (Microsoft Edge, headless), with the Learn module files of `179cd87` on the Dashboard:
+
+1. An Administrator allowed an invented, withdrawn student to reconnect.
+2. The student pressed "Connect your Learn account", approved on Learn's consent screen, and saw their progress on the Student Report Card.
+3. The Administrator withdrew the connection with a reason. Learn deleted the grant, and the student saw the connection as withdrawn.
+4. The Administrator allowed reconnecting again.
+
+Afterwards, each log held only its control line and lines that WordPress itself writes, such as the start and end of automatic updates. The same search found no token, code or `Bearer` header in either log. While the student was connected, the Dashboard stored the token sealed (96 characters, not the shape of a token), and no row of the user meta, options or post meta tables contained the token in plain text.
+
+The consent page, loaded in a frame from the Dashboard's address, arrived with `X-Frame-Options: DENY`.
+
+This walk-through is repeated with the final code before this page is merged.
