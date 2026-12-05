@@ -196,36 +196,41 @@ Section 6 of the technical guide, "Security checklist for the Learn half". The q
 
 ## 5. Results of SEC-01 to SEC-21
 
-Wilberth's rows were run on December 3, 2026, on this branch with the code of `179cd87`: WordPress 7.1.5, Sensei LMS 4.26.4, PHP 8.4.27. The HTTP checks ran; none was skipped. `integration-authorize.php` passed with 73 checks, `integration-token.php` with 56, and `integration-grants.php` with 50.
+The checks were run on December 5, 2026, on the code named in the header: WordPress 7.1.5, Sensei LMS 4.26.4, PHP 8.4.27 on the Learn site and PHP 8.4.25 for the Dashboard suites. The HTTP checks ran; none was skipped.
+
+- **Learn:** `run-pure.php` passed with 5 suites and 110 checks, and `run-all.php` with 9 suites and 463 checks: reader 103, me 25, grants 50, authorize 73, token 56, bearer 30, connections 48, privacy 22 and the contract round trip 56.
+- **Dashboard:** the five Learn Link suites passed with 726 checks: client 204, progress 205, card 150, progress-sync 121 and mentor 46.
+
+Rafael's and Pedro's rows come from the labels in their branches, `add/75-learn-security-checks` and `add/75-dashboard-security-checks`. Each label below was found in the code before it was written here.
 
 | ID | What it checks | Owner | Suite | Check label | Result |
 |---|---|---|---|---|---|
-| SEC-01 | No token | Rafael | | | **Pending** |
-| SEC-02 | An unknown token | Rafael | | | **Pending** |
-| SEC-03 | A malformed token | Rafael | | | **Pending** |
-| SEC-04 | A deleted token | Rafael | | | **Pending** |
-| SEC-05 | A grant withdrawn on Learn | Rafael | | | **Pending** |
-| SEC-06 | Another learner's data (BOLA) | Rafael | | | **Pending** |
-| SEC-07 | The token on other routes | Rafael | | | **Pending** |
-| SEC-08 | Widening the course list | Rafael | | | **Pending** |
-| SEC-09 | Open redirect | Wilberth | `integration-authorize.php` | `user <id>: a foreign host gives 400 and no redirect`, and the same for `another port` and `a trailing slash on the address`, signed out and signed in | Pass. The labels do not carry the ID yet |
-| SEC-10 | PKCE downgrade | Wilberth | `integration-authorize.php` | `user <id>: method plain gives 400 and no redirect`, signed out and signed in | Pass. The label does not carry the ID yet |
+| SEC-01 | No token | Rafael | `integration-bearer.php` | `SEC-01/02/03 missing Authorization header: 401 learn_progress_invalid_token and no-store`, and the same for `Basic header` | Pass |
+| SEC-02 | An unknown token | Rafael | `integration-bearer.php` | `SEC-01/02/03 unknown 43-character token: 401 learn_progress_invalid_token and no-store` | Pass |
+| SEC-03 | A malformed token | Rafael | `integration-bearer.php` | `SEC-01/02/03 short Bearer token: 401 learn_progress_invalid_token and no-store`, and the same for `extra spaces in Bearer header` and `42-character Bearer token` | Pass |
+| SEC-04 | A deleted token | Rafael | `integration-bearer.php` | `SEC-04 a read after DELETE /token answers 401 learn_progress_invalid_token`; `SEC-04 a repeated DELETE /token answers 401 learn_progress_invalid_token`; `SEC-04 DELETE /token answers 204 even when the hourly read limit is exhausted` | Pass |
+| SEC-05 | A grant withdrawn on Learn | Rafael | `integration-bearer.php`, `integration-connections.php` | `SEC-05 a revoked grant answers 403 learn_progress_revoked with no-store`; `SEC-05: an administrator withdraws the grant`; `SEC-05: GET /me with the old token answers 403 learn_progress_revoked` | Pass |
+| SEC-06 | Another learner's data (BOLA) | Rafael | `integration-bearer.php`, `integration-me.php`, `integration-connections.php` | `SEC-06 token for learner 07 with ?user_id, ?user, ?author, and X-User for learner 08 still returns learner 07`; `SEC-06 learner 07 asking for learner 08's data gets their own`; `SEC-06: it never lists another learner's grant` | Pass |
+| SEC-07 | The token on other routes | Rafael | `integration-bearer.php` | `SEC-07 valid Learn Link token on /wp/v2/users/me answers 401 and leaves current user 0`; `SEC-07 valid Learn Link token on /wp/v2/posts?status=private is refused and leaves current user 0` | Pass |
+| SEC-08 | Widening the course list | Rafael | `integration-bearer.php`, `integration-me.php` | `SEC-08 ?courses narrows to a whitelisted course and ignores unknown IDs`; `SEC-08 ?courses=<a post outside the whitelist> reveals nothing` | Pass |
+| SEC-09 | Open redirect | Wilberth | `integration-authorize.php` | `user <id>: a foreign host gives 400 and no redirect`, and the same for `another port` and `a trailing slash on the address`, signed out and signed in | Pass. The ID is in the comment above these checks, not in their labels |
+| SEC-10 | PKCE downgrade | Wilberth | `integration-authorize.php` | `user <id>: method plain gives 400 and no redirect`, signed out and signed in | Pass. The ID is in the comment above this check, not in its label |
 | SEC-11 | Reusing a code (Learn) | Wilberth | `integration-token.php` | `SEC-11 the same code again: invalid_grant`; `SEC-11 the grant is deleted`; `SEC-11 the token no longer finds anything` | Pass |
-| SEC-11 | Reusing the `state`, or another user's (Dashboard) | Pedro | | | **Pending** |
+| SEC-11 | Reusing the `state`, or another user's (Dashboard) | Pedro | `test-learn-progress.php` | `SEC-11 an expired state is read and deleted before the user check`; `SEC-11 another user gets the same expired outcome`; `SEC-11 I-D04 a reused state is expired even when denial is repeated` | Pass |
 | SEC-12 | Consent without a nonce | Wilberth | `integration-authorize.php` | `SEC-12 POST with no nonce: 403 and no redirect`; `SEC-12 POST with a wrong nonce: 403 and no redirect`; `SEC-12 no grant after a refused POST` | Pass |
-| SEC-12 | Consent inside a frame | Wilberth | `integration-authorize.php` | `HTTP form: X-Frame-Options DENY and Referrer-Policy no-referrer` | Pass, by the header. The label does not carry the ID yet |
-| SEC-13 | Another person's identity | Pedro | | | **Pending** |
-| SEC-14 | Altered or malicious data | Rafael | | | **Pending** |
-| SEC-15 | Escaping | Pedro | | | **Pending** |
-| SEC-16 | The read limit | Rafael | | | **Pending** |
-| SEC-17 | Secrets at rest (Learn) | Wilberth | `integration-grants.php`, and by hand | `SEC-17 no stored value contains an issued token or code` | Pass. In the database, the one grant present stores 64 hexadecimal characters |
-| SEC-17 | Secrets at rest (the sealed token) | Pedro | | | **Pending** |
+| SEC-12 | Consent inside a frame | Wilberth | `integration-authorize.php`, and by hand | `HTTP form: X-Frame-Options DENY and Referrer-Policy no-referrer` | Pass, by the header and in a browser (section 6). The label does not carry the ID |
+| SEC-13 | Another person's identity | Pedro | `test-learn-progress.php`, `test-learn-progress-sync.php`, `test-learn-card.php` | `SEC-13 I-D03 identity mismatch revokes once`; `SEC-13 I-D03 identity mismatch stores no connection meta`; `SEC-13 different username returns wpcpm_learn_identity`; `SEC-13 different username keeps previous cache intact`; `SEC-13 a student never sees the Administrator identity notice` | Pass |
+| SEC-14 | Altered or malicious data | Rafael | `test-learn-client.php`, `test-learn-progress-sync.php` | Thirteen labels that start with `SEC-14` in the client suite, such as `SEC-14 another contract version is refused`, `SEC-14 an unknown course status is refused` and `SEC-14 a percentage above 100 is capped`; `SEC-14 unknown vocabulary keeps previous cache intact` | Pass |
+| SEC-15 | Escaping | Pedro | `test-learn-card.php`, `test-learn-mentor.php` | `U-D13 UI-09 lesson title is escaped`; `U-D13 UI-09 course title is escaped`; `SEC-15 U-D14 UI-09 removing esc_html makes all escaping checks fail`; in the mentor suite's "Escaping (SEC-15)" section, `markup in the cache never reaches the line` | Pass. The third check renders a copy of the card without `esc_html` and confirms that the escaping checks then fail, so they are not passing by accident |
+| SEC-16 | The read limit | Rafael | `integration-bearer.php`, `integration-token.php`, `test-learn-progress-sync.php` | `SEC-16 first 60 reads in the hour all answer 200`; `SEC-16 61st read answers 429 learn_progress_slow_down with Retry-After header and no-store`; `SEC-16 the eleventh: 429 with no-store`; `SEC-16 twelve good exchanges from one address in a minute: twelve 200s, no 429`; `SEC-16 call during Retry-After cooldown makes no HTTP request` | Pass |
+| SEC-17 | Secrets at rest (Learn) | Wilberth | `integration-grants.php`, `integration-privacy.php`, and by hand | `SEC-17 no stored value contains an issued token or code`; `SEC-17 export contains no plain code or token and no hashes` | Pass. In the database, the one grant present stores 64 hexadecimal characters |
+| SEC-17 | Secrets at rest (the sealed token) | Pedro | `test-learn-progress.php`, and by hand | `SEC-17 I-D02 success stores a sealed token`; `SEC-17 success never stores the plain token` | Pass. On the Dashboard site, the stored value is 96 characters and no table holds the token in plain text (section 6) |
 | SEC-18 | Secrets in the history | Wilberth | By hand | Section 6 | Pass |
 | SEC-18 | Secrets in the Learn log | Wilberth | By hand | Section 6 | Pass |
 | SEC-18 | Secrets in the Dashboard log | Wilberth | By hand | Section 6 | Pass |
-| SEC-19 | Who may withdraw | Pedro | | | **Pending** |
-| SEC-20 | The switch is off | Pedro | | | **Pending** |
-| SEC-21 | `Cache-Control: no-store` | Rafael | | | **Pending** |
+| SEC-19 | Who may withdraw | Pedro | `test-learn-progress.php`; on Learn, `integration-connections.php` | `SEC-19 withdrawal checks the management capability first`; `SEC-19 a mentor gets a 403 from allow reconnect`; `SEC-19: a learner without edit_users is refused before anything else`; `SEC-19: a nonce for another grant`; `SEC-19: a grant of another user` | Pass |
+| SEC-20 | The switch is off | Pedro | `test-learn-progress.php`, `test-learn-progress-sync.php` | `SEC-20 disabled registers no handlers`; `SEC-20 schedule does nothing when disabled`; `SEC-20 run makes no HTTP call when disabled`; `SEC-20 lifecycle registers personal data eraser when disabled` | Pass. With the switch off, the privacy tools and the user deletion hook stay registered, so a student's data can still be exported and erased |
+| SEC-21 | `Cache-Control: no-store` | Rafael | `integration-me.php`, `integration-bearer.php` | `SEC-21 wrong X-WP-Nonce: 403 rest_cookie_invalid_nonce, and our filter adds no-store`; `SEC-21 wrong X-WP-Nonce over HTTP: 403 rest_cookie_invalid_nonce, and Cache-Control includes no-store`; every 401, 403 and 429 check in `integration-bearer.php` also asserts `no-store` | Pass |
 
 SEC-18 is manual by nature: it looks at the repository and at a site's log, not at the code's behavior.
 
