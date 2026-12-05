@@ -1,6 +1,6 @@
 # The Learn half (`learn-progress-api`)
 
-A standalone WordPress plugin for `learn.wordpress.org` that exposes a learner's own Sensei LMS course progress, read-only, in the shape of [the contract](../contract/learn-progress-v1.md). It is written so it can move into `wporg-learn/inc/` without code changes; see [ADR 003](../docs/decisions/003-where-the-learn-code-lives.md).
+A standalone WordPress plugin for `learn.wordpress.org` that exposes a learner's own Sensei LMS course progress, read-only, in the shape of [the contract](../contract/learn-progress-v1.md). The pull request to WordPress/Learn proposes it as a module in `wporg-learn/inc/learn-progress-api/`; only the loader differs there (see [ADR 003](../docs/decisions/003-where-the-learn-code-lives.md)).
 
 ## Files by layer
 
