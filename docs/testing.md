@@ -55,26 +55,89 @@ To run a single integration suite, pass its path to `studio wp eval-file` instea
 | `test-compare-storage-pure.php` | Pure | 17 |
 | **Pure total** | **5 suites** | **110** |
 | `integration-reader.php` | Integration | 103 |
-| `integration-me.php` | Integration | 24 |
+| `integration-me.php` | Integration | 25 |
 | `integration-grants.php` | Integration | 50 |
-| `integration-authorize.php` | Integration | 67 |
-| `integration-token.php` | Integration | 53 |
+| `integration-authorize.php` | Integration | 73 |
+| `integration-token.php` | Integration | 56 |
 | `integration-bearer.php` | Integration | 28 |
 | `integration-connections.php` | Integration | 48 |
 | `integration-privacy.php` | Integration | 22 |
 | `contract-roundtrip.php` | Integration (C-13) | 56 |
-| **Integration total** | **9 suites** | **451** |
-| **Learn half total** | **14 suites** | **561** |
+| **Integration total** | **9 suites** | **461** |
+| **Learn half total** | **14 suites** | **571** |
 
 ### Last verified Learn run
 
-- **Date:** 2026-12-02
+- **Date:** 2026-12-05
 - **Base commit (`trunk`):** `179cd87`
 - **WordPress:** 7.1.5
 - **Sensei LMS:** 4.27.0
 - **PHP:** 8.4.26 (CLI) / 8.4.27 (Studio WP-CLI)
-- **Result:** `ALL PASS (5 suites, 110 checks)` and `ALL PASS (9 suites, 451 checks)`
+- **Result:** `ALL PASS (5 suites, 110 checks)` and `ALL PASS (9 suites, 461 checks)`
 
 ## Dashboard half
 
 Pedro, #74.
+
+## Test case IDs
+
+| ID | What it checks | Suite or manual |
+|---|---|---|
+| C-13 | `Response\build_body()` for seeded learners 04, 07, 11, 14, and 17 passes `WPCPM_Learn_Client::parse()` without `WP_Error` | `learn/learn-progress-api/tests/contract-roundtrip.php` |
+| U-D08 | `authorize_url()` encodes the five authorization parameters including `state` and PKCE challenge | `dashboard/bin/test-learn-progress.php` |
+| U-D09 | `identity_matches()` compares usernames case-insensitively and rejects mismatches or blanks | `dashboard/bin/test-learn-progress.php` |
+| U-D10 | `state_for()` derives the connection state across all seven user meta combinations | `dashboard/bin/test-learn-progress.php` |
+| U-D11 | `mentor_line()` formats the four Mentor Report Card summary states | `dashboard/bin/test-learn-card.php` |
+| U-D12 | Student Report Card `render()` outputs the six card states without numbers when unavailable or withdrawn | `dashboard/bin/test-learn-card.php` |
+| U-D13 | Student Report Card `render()` escapes `<script>` and `<img onerror>` payloads | `dashboard/bin/test-learn-card.php` |
+| U-D14 | Escaping mutation check: removing `esc_html()` in a temporary copy causes the card suite to fail | Manual (documented in PR) |
+| U-D15 | Settings sanitization and bounds for `learn_courses`, `learn_base_url`, and `learn_cache_hours` | `bin/test-settings.php` (plugin suite) |
+| I-D01 | Connect handler creates `state` and PKCE verifier transient and redirects to Learn | `dashboard/bin/test-learn-progress.php` |
+| I-D02 | Callback handler exchanges code for token and stores sealed user meta on matching identity | `dashboard/bin/test-learn-progress.php` |
+| I-D03 | Callback handler revokes token and stores no meta when Learn username mismatches Dashboard user | `dashboard/bin/test-learn-progress.php` |
+| I-D04 | Callback handler rejects a replayed or mismatched `state` | `dashboard/bin/test-learn-progress.php` |
+| I-D05 | Progress sync handles 200, 401, 403, 429, 503, and network failure responses | `dashboard/bin/test-learn-progress.php`, `dashboard/bin/test-learn-progress-sync.php` |
+| I-D06 | Withdraw handler calls `DELETE /token` and updates local meta whether Learn is up or down | `dashboard/bin/test-learn-progress.php` |
+| I-D07 | Background warmer refreshes connected students and isolates 503 failures per learner | `dashboard/bin/test-learn-progress-sync.php` |
+| I-D08 | Mentor Report Card renders from cached progress without making network calls | `dashboard/bin/test-learn-mentor.php` |
+| I-D09 | Existing plugin suites stay green with Learn Link enabled (`test-settings`, `test-uninstall`, `test-handlers`, `test-student-modules`, `test-mentors-dashboard`, `test-learn`) | Plugin `bin/test-*.php` suites |
+| UI-01 | Not connected state (student view) shows explanation text and Connect button | `dashboard/bin/test-learn-card.php` |
+| UI-02 | Not connected state (Administrator preview) shows "Not connected" without Connect button | `dashboard/bin/test-learn-card.php` |
+| UI-03 | Nothing started state renders connection date without a progress bar | `dashboard/bin/test-learn-card.php` |
+| UI-04 | In progress state renders 50% bar, grouped modules, and lesson/quiz status labels | `dashboard/bin/test-learn-card.php` |
+| UI-05 | Complete state shows completion date first | `dashboard/bin/test-learn-card.php` |
+| UI-06 | Withdrawn state shows withdrawal text without progress numbers | `dashboard/bin/test-learn-card.php` |
+| UI-07 | Unavailable state with cache shows cached data and stale timestamp notice | `dashboard/bin/test-learn-card.php` |
+| UI-08 | Unavailable state without cache shows retry message without progress numbers | `dashboard/bin/test-learn-card.php` |
+| UI-09 | Escaping check: `<script>` in fixture renders as literal text | `dashboard/bin/test-learn-card.php` |
+| UI-10 | Mentor Report Card renders all four progress summary lines | `dashboard/bin/test-learn-mentor.php` |
+| UI-11 | Keyboard navigation and NVDA screen reader announcement across Student Report Card and Mentor Report Card | Manual accessibility check |
+| E2E-01 | Full connect flow from Student Report Card through Learn consent screen back to Dashboard | Manual (integration day / staging) |
+| E2E-02 | Reloading Student Report Card displays live local Learn progress | Manual (integration day / staging) |
+| E2E-03 | Denying consent on Learn returns to Dashboard without storing connection meta | Manual (integration day / staging) |
+| E2E-04 | Connecting with a mismatched Learn account revokes the grant and warns the user | Manual (integration day / staging) |
+| E2E-05 | Stopping Learn and expiring cache shows cached data with unavailable notice on Student Report Card | Manual (integration day / staging) |
+| E2E-06 | Admin withdrawal on Dashboard revokes access and subsequent `/me` call returns 401 | Manual (integration day / staging) |
+| E2E-07 | Background warmer updates progress shown on Mentor Report Card | Manual (integration day / staging) |
+| E2E-08 | Withdrawal while Learn is down queues `revoke_pending` and retries on warmer run | `dashboard/bin/test-learn-progress-sync.php` / manual (integration day) |
+| SEC-01 | Unauthenticated `GET /me` without `Authorization` header returns 401 `learn_progress_invalid_token` | `learn/learn-progress-api/tests/integration-bearer.php` |
+| SEC-02 | Invalid 43-character Bearer token returns 401 `learn_progress_invalid_token` | `learn/learn-progress-api/tests/integration-bearer.php` |
+| SEC-03 | Malformed `Authorization` headers (`Basic`, short token, extra spaces) return 401 | `learn/learn-progress-api/tests/integration-bearer.php` |
+| SEC-04 | Token revoked via `DELETE /token` returns 401 on subsequent `GET /me` | `learn/learn-progress-api/tests/integration-bearer.php` |
+| SEC-05 | Grant revoked by a Learn administrator (`_revoked_at`) returns 403 `learn_progress_revoked` | `learn/learn-progress-api/tests/integration-bearer.php`, `dashboard/bin/test-learn-progress.php` |
+| SEC-06 | BOLA protection: `?user_id`, `?user`, `?author`, and `X-User` never return another learner's data | `learn/learn-progress-api/tests/integration-bearer.php`, `learn/learn-progress-api/tests/integration-me.php` |
+| SEC-07 | Learn Link Bearer token does not authenticate core REST routes (`/wp/v2/users/me`, `/wp/v2/posts?status=private`) | `learn/learn-progress-api/tests/integration-bearer.php` |
+| SEC-08 | `?courses=` cannot widen the client's whitelist | `learn/learn-progress-api/tests/integration-bearer.php`, `learn/learn-progress-api/tests/integration-me.php` |
+| SEC-09 | Open redirect check: `/learn-link/authorize/` rejects unregistered `redirect_uri` with 400 and no redirect | `learn/learn-progress-api/tests/integration-authorize.php` |
+| SEC-10 | PKCE downgrade check: `code_challenge_method=plain` is rejected with 400 | `learn/learn-progress-api/tests/integration-authorize.php` |
+| SEC-11 | Authorization code reuse and callback `state` replay/CSRF are rejected | `learn/learn-progress-api/tests/integration-token.php`, `dashboard/bin/test-learn-progress.php` |
+| SEC-12 | Consent POST without nonce returns 403 and page sends `X-Frame-Options: DENY` | `learn/learn-progress-api/tests/integration-authorize.php` |
+| SEC-13 | Mismatched Learn identity during callback is rejected and revoked | `dashboard/bin/test-learn-progress.php` |
+| SEC-14 | Tampered or malformed Learn responses are rejected or bounded by `parse()` and escaped by `render()` | `dashboard/bin/test-learn-client.php`, `dashboard/bin/test-learn-card.php` |
+| SEC-15 | Escaping regression check via temporary `esc_html()` removal | Manual (mutation check) |
+| SEC-16 | Per-grant hourly read limit (61st read returns 429 + `Retry-After`) and per-IP token exchange limit | `learn/learn-progress-api/tests/integration-bearer.php`, `learn/learn-progress-api/tests/integration-token.php` |
+| SEC-17 | Tokens and codes at rest are stored only as hashes and never exposed in privacy exports | `learn/learn-progress-api/tests/integration-privacy.php`, `learn/learn-progress-api/tests/integration-token.php`, manual DB check |
+| SEC-18 | No plaintext tokens or secrets appear in logs or git history | Manual (`git log -p` and log scan) |
+| SEC-19 | Mentors and non-admins cannot withdraw another user's connection or grant | `dashboard/bin/test-learn-progress.php`, `learn/learn-progress-api/tests/integration-connections.php` |
+| SEC-20 | With `learn_enabled` off, no Learn Link `admin-post` handlers are registered | `dashboard/bin/test-learn-progress.php` |
+| SEC-21 | All Learn Link responses carry `Cache-Control: no-store` | `learn/learn-progress-api/tests/integration-bearer.php`, `learn/learn-progress-api/tests/integration-me.php` |
