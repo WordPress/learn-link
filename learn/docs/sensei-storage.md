@@ -122,5 +122,6 @@ Comparison verification was executed on a disposable WordPress Studio site runni
    - Observed result across `learnlink-learner-04` (`0%`), `07` (`50%` / `33%`), `11` (`13%`, failed quiz), `14` (`50%`, ungraded quiz), and `17` (`100%` / `100%`, complete with manual 90% quiz grade): **`ALL PASS (18 checks)`** (`0` field differences).
 6. Delete the disposable site after capturing evidence.
 
-### 5.5 Production Storage Question (`WordPress/Learn#3732`)
-- **Production Learn repository status:** answered in `WordPress/Learn#3732` on 17 November 2026. `experimental_progress_storage` and its synchronization are off and the repository is `comments`, so learn.wordpress.org reads the comment storage, on the latest Sensei LMS. That is the store the team tested first, and 5.4 shows the tables give the same answer if that ever changes.
+### 5.5 Production Storage Question (`WordPress/Learn#3732`) and `Automattic/sensei#8336`
+- **Production Learn repository status:** answered in `WordPress/Learn#3732` on 17 November 2026. `experimental_progress_storage` and its synchronization are off and the repository is `comments`, so `learn.wordpress.org` reads the comment storage on the latest Sensei LMS. That is the store the team tested first, and section 5.4 shows the custom tables give the same answer if that ever changes.
+- **Public-function reading confirmation (`Automattic/sensei#8336`):** the Sensei team confirmed in `Automattic/sensei#8336` that `Sensei_Utils::user_lesson_status()` reads the comment store directly, which matches our empirical findings and is recorded in decision record 006 (`docs/decisions/006-sensei-public-functions.md` in PR #71).
