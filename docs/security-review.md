@@ -1,13 +1,13 @@
 # Security review
 
-- **Status:** draft. The rows marked **Pending** in section 5 wait for their owners' results in [#75](https://github.com/WordPress/learn-link/issues/75), and the line references are checked again against the final code before this is merged.
+- **Status:** ready for review. Every row of section 5 has a result. When the branches named under **Code reviewed** are merged, the line references are checked once more against `trunk`.
 - **Scope:** the Learn half (`learn/learn-progress-api/`) and the Dashboard half (`dashboard/`).
 - **Code reviewed:** `trunk` at `179cd87`, with the Phase 4 branches for #73, #74, #75 and #77 merged on top of it (December 5, 2026). Of the files cited here, only `learn/learn-progress-api/inc/authorize.php` differs from `179cd87`: its activation hook moved to the loader (#77).
 - **Written by:** Wilberth Mora. **Test results from:** Rafael Marín (Learn and the client) and Pedro Navarro (Dashboard).
 
 **The property this review checks.** A token returns only the progress of the learner who approved it. No parameter, header or cookie changes whose progress is read. On the Dashboard, a student sees only their own results. Program Administrators see full results and a mentor sees a one-line summary, as the consent screen says (`learn/learn-progress-api/inc/authorize.php:286`).
 
-**Conclusion.** Pending. It is written when every row of section 5 has a result.
+**Conclusion.** No route was found that returns another learner's data. On Learn, the learner is always the author of the grant that the token finds, and no parameter, header or cookie changes that; on the Dashboard, the student whose results are read comes from the signed-in account or, for a program Administrator or a mentor, from the plugin's own checks (section 2.2). All 21 SEC checks pass, and no secret appears in the history or in either site's log.
 
 References are written as `path:line`. The line named is where the check or the read happens.
 
@@ -236,7 +236,7 @@ SEC-18 is manual by nature: it looks at the repository and at a site's log, not 
 
 ## 6. Secret search over the history (SEC-18)
 
-The search covers every local and remote branch: 297 commits, of which 142 are merges. `git log -p` leaves out the changes of a merge, so `-m` adds them. It repeats lines, so the distinct values are what counts.
+The search covers every local and remote branch: 315 commits, of which 144 are merges. `git log -p` leaves out the changes of a merge, so `-m` adds them. It repeats lines, so the distinct values are what counts.
 
 ```sh
 L='git log --all -p -m --no-color'
@@ -249,11 +249,11 @@ $L | grep -aoE  '(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)' | sed -E
 $L | grep -aE '^[+-]' | grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | sort -u
 ```
 
-Result on December 3, 2026:
+Result on December 5, 2026:
 
 | Pattern | Matches | Explanation |
 |---|---|---|
-| Control (`pkce`) | 457 lines | The search reads the history |
+| Control (`pkce`) | 468 lines | The search reads the history |
 | A Bearer token of 43 characters, or a private key | 0 | |
 | `password:` or `password=` | 0 | |
 | Airtable, GitHub, AWS and Slack keys | 0 | |
@@ -262,7 +262,7 @@ Result on December 3, 2026:
 
 Once this page is in the history, the second and third searches also match its own text: the `-----BEGIN` pattern and the `password` examples above. Those matches are expected.
 
-**Logs.** On the Learn site, with `WP_DEBUG_LOG` on, the suites `authorize`, `token`, `bearer`, `me` and `connections` ran and all passed. They include a consent request and a code exchange over HTTP. The log held one line, the control line written on purpose, and no token, code or `Bearer` header:
+**Logs.** On the Learn site, with `WP_DEBUG_LOG` on and the code named in the header, the suites `authorize`, `token`, `bearer`, `me` and `connections` ran on December 5 and all passed. They include a consent request and a code exchange over HTTP. The log held the control line written on purpose and four lines that WordPress writes for its automatic updates, and no token, code or `Bearer` header:
 
 ```sh
 grep -cE 'Bearer |[?&]code=|(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)' wp-content/debug.log
@@ -279,4 +279,4 @@ Afterwards, each log held only its control line and lines that WordPress itself 
 
 The consent page, loaded in a frame from the Dashboard's address, arrived with `X-Frame-Options: DENY`.
 
-This walk-through is repeated with the final code before this page is merged.
+The walk-through ran on December 3. No file under `dashboard/includes/` changed after that, so it was not repeated.
