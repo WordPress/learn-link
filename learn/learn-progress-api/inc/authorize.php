@@ -23,7 +23,6 @@ add_action( 'init', __NAMESPACE__ . '\register_route' );
 add_filter( 'query_vars', __NAMESPACE__ . '\add_query_var' );
 // Before redirect_canonical (priority 10), so nothing rewrites the address before it is validated.
 add_action( 'template_redirect', __NAMESPACE__ . '\maybe_render', 1 );
-register_activation_hook( LEARN_PROGRESS_API_FILE, __NAMESPACE__ . '\activate' );
 
 /**
  * Add the rewrite rule.
@@ -45,16 +44,6 @@ function add_query_var( $vars ) {
 	$vars[] = QUERY_VAR;
 
 	return $vars;
-}
-
-/**
- * Add the rule, then flush. On activation `init` has already run, so the rule is not registered yet.
- *
- * @return void
- */
-function activate() {
-	register_route();
-	flush_rewrite_rules();
 }
 
 /**
