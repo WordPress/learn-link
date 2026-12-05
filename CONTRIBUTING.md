@@ -14,6 +14,7 @@ This is how the team works in this repository. It comes from section 9 of the Le
   | `contract` | Anything that touches `contract/` |
   | `docs` | README, guides, decision records |
   | `security` | Hardening and the security review (never the details of an open vulnerability, see below) |
+  | `accessibility` | A barrier for people with disabilities, in either half |
   | `later` | Good ideas outside this term's scope, left for a future team |
 
 - Questions go in issues too, so the answer stays with the code.
@@ -54,7 +55,7 @@ These are not negotiable (section 11 of the handbook):
 - **No secrets in the repository:** no tokens, passwords, API keys or Airtable tokens, not even expired ones. Never put an Airtable token on any test site. Write test values so that no literal has the shape of a real key.
 - **No production access:** nobody on the team gets credentials for learn.wordpress.org or wordpresseducation.org.
 - The endpoint takes no user parameter, and the token works only on the learn-progress routes. You are participants too, so the design must make it impossible, not just forbidden, to read a classmate's results.
-- Hashes on Learn, sealed tokens on the Dashboard, and only fingerprints in logs.
+- Hashes on Learn, sealed tokens on the Dashboard, and nothing about a token, a code or a learner's progress in any log.
 
 If a secret or real data lands in a commit, tell Maciej at once. Deleting it in a later commit is not enough, because the history keeps it.
 
