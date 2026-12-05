@@ -1,22 +1,31 @@
 # Where the module connects to the plugin
 
-The few places in existing WPCredits Program Manager files that the module needs, from section 8.2 of the technical guide. Paths are from the plugin's root folder. The line numbers were surveyed against **WPCredits Program Manager 1.122.27**, and the integration blocks below were also applied and tested locally with **1.122.36**. Search by class and method name instead of relying on an exact line when the plugin version changes.
+The places in existing WPCredits Program Manager files that Learn Link needs,
+from section 8.2 of the technical guide. Paths are from the plugin's root
+folder. Every class and method below was checked on **2 December 2026** against
+**WPCredits Program Manager 1.123.107** (`WordPress/WPCredits` commit
+`9d7cb8d`). Search by class and method name; line numbers are only landmarks for
+that exact release.
+
+This is the list Maciej can apply to a clean plugin copy. The full list still
+has to be applied and tested together for #74; a method being present in
+1.123.107 does not by itself prove that the integrated build passes its suites.
 
 When your work needs an edit in one of these files, describe the exact lines in your pull request, and add them to the "Edits to bring into the plugin" list at the end of this page. Maciej brings them into the plugin with each reviewed piece of work.
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Student Report Card | `includes/modules/class-wpcpm-students-dashboard.php`: `render()` 214-336; the "My course" case 540-546; `render_links()` 837-878 | There are no hooks here, so the panel needs a small edit in `render_links()` that calls your class. |
-| Mentor Report Card | `includes/modules/class-wpcpm-mentors-dashboard.php`: `render_mentee()` 1026-1268, its `$fields` table 1126-1221; `triage_data()` 356-470 | `triage_data()` is where a "not connected" filter goes. |
+| Student Report Card | `includes/modules/class-wpcpm-students-dashboard.php`: `register()` 130, `render()` 216, `render_links()` 912 | There are no hooks here, so the panel needs a small edit in `render_links()` that calls the Learn Link class. |
+| Mentor Report Card | `includes/modules/class-wpcpm-mentors-dashboard.php`: `triage_data()` 347; `render_mentee()` 1096, including `$may_say`; the Hours row starts at 1228 | `triage_data()` is where the "not connected" search facet goes. `render_mentee()` already resolves the student's account with `WPCPM_Students_Sync::user_for_record()`. |
 | The existing Learn reader | `includes/class-wpcpm-learn.php` | Reads public course data and the course structure, with a fetch and parse split and one-day transients. Reuse it for titles and modules; it is also your best template for an HTTP client. Tests: `bin/test-learn.php` with `bin/fixtures/learn-*.json`. |
 | Track to course | `includes/class-wpcpm-program.php`: `course_ids()` and `course_id()` 128-156; filter `wpcpm_program_course_ids` | The track seeds in `includes/tracks/seeds/*.json` carry `learn_course_id`. |
-| Settings and the switch | `includes/class-wpcpm-settings.php` | Every new key needs `defaults()`, `scopes()` (245) and `write()` (booleans at 693). There are no feature constants: switches are booleans in the option `wpcpm_settings`, for example `checker_cron_enabled`. `bin/test-settings.php` checks the round trip. |
+| Settings and the switch | `includes/class-wpcpm-settings.php`: `defaults()` 87, `scopes()` 371, `write()` 814 | Every new key needs all three paths. There are no feature constants: switches are booleans in the option `wpcpm_settings`, for example `checker_cron_enabled`. `bin/test-settings.php` checks the round trip. |
 | Storing the token | `includes/class-wpcpm-secret.php` (AES-256-GCM): `seal_for_option()` 131, `unseal_from_option()` 143, `fingerprint()` 160 | If sealing returns a `WP_Error`, refuse; never store a token in clear. Log only the fingerprint. |
 | The nightly warmer | `includes/class-wpcpm-outcome-figures.php` 197-299 | Copy its cron pattern: schedule on `init` when missing, clear on deactivate, return early when the switch is off. |
 | Who may withdraw | `WPCPM_Roles::CAP_MANAGE` (`wpcpm_manage_program`), `includes/class-wpcpm-roles.php:33` | Admin handlers check the capability, then the nonce. Use this capability, not `manage_options` as the design spec says. |
-| Booting the module | `WPCPM_Students::boot()`, `includes/modules/class-wpcpm-students.php` 97-112; the main file `wpcredits-program-manager.php` | The module is a feature, not an audience: do not extend `WPCPM_Module`. Give it a static `init()` booted from `WPCPM_Students::boot()`, and add its `require_once` to the main file. |
+| Booting the module | `WPCPM_Students::boot()`, `includes/modules/class-wpcpm-students.php` 109; the main file `wpcredits-program-manager.php` | The module is a feature, not an audience: do not extend `WPCPM_Module`. Give it a static `init()` booted from `WPCPM_Students::boot()`, and add its `require_once` to the main file. |
 | Uninstall | `uninstall.php` | Removes the plugin's data; add your meta keys there. The state prefix `wpcpm_learn_state_` is covered by the existing `_transient_wpcpm_learn_` and `_transient_timeout_wpcpm_learn_` sweeps, for both values and expiration times. |
-| The student guide | `docs/sections/NN-name.md`, listed in `bin/build-docs.php` | Run `php bin/build-docs.php` after adding a section. The "My course" section is described in `docs/sections/10-student-card.md`. |
+| The student guide | `docs/sections/NN-name.md`, listed in `bin/docs-guides.php`, which `bin/build-docs.php` requires at line 78 | In 1.123.107 the parts moved out of `build-docs.php`. Add the new part after `14-student-program` in both the student and mentor guide arrays, including the mentor guide's `demote` list, then run `php bin/build-docs.php`. |
 
 A new module is also checked by existing suites: `bin/test-settings.php`, `bin/test-uninstall.php`, `bin/test-handlers.php` and `bin/test-student-modules.php`.
 
@@ -33,27 +42,34 @@ From section 8.4 of the technical guide. Follow the code, not the spec, on each 
 
 ## Edits to bring into the plugin
 
-| Block | Existing plugin file | Edit | Owner | Task |
-| --- | --- | --- | --- | --- |
-| #1a | `wpcredits-program-manager.php`, `uninstall.php` | Load `class-wpcpm-learn-client.php`, `class-wpcpm-learn-progress-card.php` and `class-wpcpm-learn-progress.php` after the existing Learn and secret classes. The uninstall loader must also require `class-wpcpm-learn-progress.php`. | Pedro | P1.1/P1.3 |
-| #1b | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-sync.php` with `require_once` alongside `class-wpcpm-learn-progress.php` in both the main plugin file and `uninstall.php`. | Rafael | R2.3 |
-| #1c | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-mentor.php` with `require_once` right after block #1b's line, in both files. | Wilberth | W3.1 / issue #48 |
-| #2 | `includes/modules/class-wpcpm-students.php`, `WPCPM_Students::boot()`, `bin/test-students-screen.php` | Call `WPCPM_Learn_Progress::init()` after `WPCPM_Students_Dashboard::init()`, and add its no-op stub to the isolated students screen suite. | Pedro | P1.1 |
-| #3 | `includes/class-wpcpm-settings.php` | Add the five Learn Link keys to `defaults()`, the `advanced` scope and `write()`, including validation for each value. | Pedro | P1.1 |
-| #4 | `includes/class-wpcpm-settings-screen.php`, `WPCPM_Settings_Screen::render_tab_advanced()` | Add the Learn Link section and its five settings controls. | Pedro | P1.1 |
-| #5 | `includes/modules/class-wpcpm-students-dashboard.php`, `render_links()` | Render `WPCPM_Learn_Progress::panel( $student )` below the course button and hours inside the My course section. | Pedro | P1.3 |
-| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `register()` and `render()` | Register `assets/css/learn.css` after `student.css`, then enqueue it with the Student Report Card only while Learn Link is enabled. | Pedro | P1.3 |
-| #7 | `wpcredits-program-manager.php`, `wpcpm_deactivate()` | Clear the nightly warmer cron event and any active run lock via `WPCPM_Learn_Progress_Sync::deactivate()` alongside `WPCPM_Outcome_Figures::deactivate()`. | Rafael | R3.1 / issue #47 |
-| #8 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::render_mentee()` | Add a "Learn" row to `$fields`, right after the Hours row, with `WPCPM_Learn_Progress_Mentor::line()` as its value, while Learn Link is enabled. | Wilberth | W3.1 / issue #48 |
-| #9 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::triage_data()` | While Learn Link is enabled, give each student a `learn` facet (`connected`, `not_connected` or `withdrawn`), add "learn: not connected" or "learn: connection withdrawn" to that student's `search`, and add the label `learnFilter` to `i18n`. `assets/js/triage.js` does not change: the search is the filter. | Wilberth | W3.2 / issue #48 |
-| #10 | `uninstall.php`, `bin/test-uninstall.php` | Delete every `META_*` user meta key declared on `WPCPM_Learn_Progress` via `ReflectionClass`, delete `RUN_OPTION` and `LOCK_OPTION`, clear `HOOK`, and verify Learn meta, options, cron hook and `wpcpm_learn_state_*` transients in the uninstall suite. | Rafael | R3.3 / issue #51 |
-| #10b | `wpcredits-program-manager.php`, `wpcpm_bootstrap()` | Call `WPCPM_Learn_Progress_Sync::lifecycle()` unconditionally (outside the `learn_enabled` switch) so `delete_user` cleanup and WordPress privacy tools remain active when Learn Link is off. | Rafael | R3.3 / issue #51 |
-| #11 | `includes/class-wpcpm-learn.php`, `WPCPM_Learn::get()` | Apply `wpcpm_learn_api_base` to the public REST API root, with `WPCPM_Learn::API` as the default. The Learn Link module points it at the configured `learn_base_url` only while the feature is enabled. | Pedro | P3.2 / issue #46 |
-| #13 | `includes/mail/class-wpcpm-mail-catalog.php`, `includes/mail/class-wpcpm-mail-templates.php`, `includes/mail/templates/other.php`, `bin/test-mail-catalog.php`, `bin/test-mail-templates.php` | Register `learn-connection-withdrawn` as an editable student template in the Emails tool's Other area, and update the catalog, registry and source-context tests. | Pedro | P2.4 / issue #25 |
+The statuses below come from the F2 staging build record. Maciej must confirm
+them in the pull request for #76 before this list is used for the next build.
 
-### Block #1a: Learn Link classes
+| Block | Existing plugin file | Edit | Owner | Task | Status |
+| --- | --- | --- | --- | --- | --- |
+| #1a | `wpcredits-program-manager.php`, `uninstall.php` | Load `class-wpcpm-learn-client.php`, `class-wpcpm-learn-progress-card.php` and `class-wpcpm-learn-progress.php` after the existing Learn and secret classes. The uninstall loader must also require `class-wpcpm-learn-progress.php`. | Pedro | P1.1/P1.3 | in the staging build 1.123.52-learnlink.1 |
+| #1b | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-sync.php` with `require_once` alongside `class-wpcpm-learn-progress.php` in both the main plugin file and `uninstall.php`. | Rafael | R2.3 | in the staging build 1.123.52-learnlink.1 |
+| #1c | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-mentor.php` with `require_once` right after block #1b's line, in both files. | Wilberth | W3.1 / issue #48 | not in the plugin yet |
+| #2 | `includes/modules/class-wpcpm-students.php`, `WPCPM_Students::boot()`, `bin/test-students-screen.php` | Call `WPCPM_Learn_Progress::init()` after `WPCPM_Students_Dashboard::init()`, and add its no-op stub to the isolated students screen suite. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
+| #3 | `includes/class-wpcpm-settings.php` | Add the five Learn Link keys to `defaults()`, the `advanced` scope and `write()`, including validation for each value. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
+| #4 | `includes/class-wpcpm-settings-screen.php`, `WPCPM_Settings_Screen::render_tab_advanced()` | Add the Learn Link section and its five settings controls. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
+| #5 | `includes/modules/class-wpcpm-students-dashboard.php`, `render_links()` | Render `WPCPM_Learn_Progress::panel( $student )` below the course button and hours inside the My course section. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
+| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `register()` and `render()` | Register `assets/css/learn.css` after `student.css`, then enqueue it with the Student Report Card only while Learn Link is enabled. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
+| #7 | `wpcredits-program-manager.php`, `wpcpm_deactivate()` | Clear the nightly warmer cron event and any active run lock via `WPCPM_Learn_Progress_Sync::deactivate()` beside `WPCPM_Outcome_Figures::deactivate()` and the existing `WPCPM_MCP::deactivate()` call. | Rafael | R3.1 / issue #47 | not in the plugin yet |
+| #8 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::render_mentee()` | Add a "Learn" row to `$fields`, right after the Hours row, with `WPCPM_Learn_Progress_Mentor::line()` as its value, while Learn Link is enabled. | Wilberth | W3.1 / issue #48 | not in the plugin yet |
+| #9 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::triage_data()` | While Learn Link is enabled, give each student a `learn` facet (`connected`, `not_connected` or `withdrawn`), add "learn: not connected" or "learn: connection withdrawn" to that student's `search`, and add the label `learnFilter` to `i18n`. `assets/js/triage.js` does not change: the search is the filter. | Wilberth | W3.2 / issue #48 | not in the plugin yet |
+| #10 | `uninstall.php`, `bin/test-uninstall.php` | Delete every `META_*` user meta key declared on `WPCPM_Learn_Progress` via `ReflectionClass`, delete `RUN_OPTION` and `LOCK_OPTION`, clear `HOOK`, and verify Learn meta, options, cron hook and `wpcpm_learn_state_*` transients in the uninstall suite. | Rafael | R3.3 / issue #51 | not in the plugin yet |
+| #10b | `wpcredits-program-manager.php`, `wpcpm_bootstrap()` | Call `WPCPM_Learn_Progress_Sync::lifecycle()` unconditionally (outside the `learn_enabled` switch) so `delete_user` cleanup and WordPress privacy tools remain active when Learn Link is off. | Rafael | R3.3 / issue #51 | not in the plugin yet |
+| #11 | `includes/class-wpcpm-learn.php`, `WPCPM_Learn::get()` | Apply `wpcpm_learn_api_base` to the public REST API root, with `WPCPM_Learn::API` as the default. The Learn Link module points it at the configured `learn_base_url` only while the feature is enabled. | Pedro | P3.2 / issue #46 | not in the plugin yet |
+| #12 | `bin/docs-guides.php` | Add `15-student-learn-progress` after `14-student-program` in the student and mentor guide parts, and to the mentor guide's `demote` list. | Pedro | P4.4 / issue #76 | not in the plugin yet |
+| #13 | `includes/mail/class-wpcpm-mail-catalog.php`, `includes/mail/class-wpcpm-mail-templates.php`, `includes/mail/templates/other.php`, `bin/test-mail-catalog.php`, `bin/test-mail-templates.php` | Register `learn-connection-withdrawn` as an editable student template in the Emails tool's Other area, and update the catalog, registry and source-context tests. | Pedro | P2.4 / issue #25 | in the staging build 1.123.52-learnlink.1 |
 
-After the existing Learn and secret classes are loaded in `wpcredits-program-manager.php`, load the three Phase 1 classes in dependency order:
+### Block #1a: load the Learn Link classes in normal and uninstall requests
+
+Verified against WPCredits Program Manager **1.123.107** (`9d7cb8d`). The main
+loader still loads `includes/class-wpcpm-learn.php` at line 33 and
+`includes/class-wpcpm-secret.php` at line 79. Load the three Phase 1 classes
+after the secret class, in dependency order:
 
 ```php
 require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-client.php';
@@ -61,294 +77,26 @@ require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress-car
 require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress.php';
 ```
 
-### Block #5: Student Report Card panel
-
-In `WPCPM_Students_Dashboard::render_links()`, keep the existing two-column course content together and preserve the existing Partners output. Render the Learn panel after Partners and at full width, immediately before closing the My course section.
-
-`WPCPM_Learn_Progress::panel()` reads the normalized progress stored in the student's Learn cache and passes it to the card renderer. It never reads a fixture or calls Learn directly. When the student views their own card with an expired cache, the panel may ask `WPCPM_Learn_Progress_Sync` to refresh once when that optional class is available. An Administrator viewing another student's card never starts that refresh. `state_for()` gives withdrawal and connection state priority, then compares the last operational error with the cache time before choosing the visible progress state.
-
-```php
-self::render_course_button( $course );
-WPCPM_Student_Report_Form::render_hours( $student, $program );
-
-echo '</div>';
-
-echo $partners; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built by this renderer from escaped values.
-
-if ( class_exists( 'WPCPM_Learn_Progress' ) ) {
-	echo WPCPM_Learn_Progress::panel( $student ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The card renderer escapes every value.
-}
-
-echo '</section>';
-```
-
-### Block #6: Learn progress stylesheet
-
-In `WPCPM_Students_Dashboard::register()`, after registering `self::STYLE`, register the Learn stylesheet with the Student Report Card stylesheet as its dependency:
+`uninstall.php` has its own explicit class list and still loads the existing
+Learn and secret classes. Load all three Phase 1 classes there too, using that
+file's path convention. The uninstall itself only calls the module, but
+`bin/test-roles.php` requires every non-screen class loaded by the plugin to be
+available to the uninstall request:
 
 ```php
-if ( class_exists( 'WPCPM_Learn_Progress_Card' ) && ! wp_style_is( WPCPM_Learn_Progress_Card::STYLE, 'registered' ) ) {
-	wp_register_style(
-		WPCPM_Learn_Progress_Card::STYLE,
-		WPCPM_PLUGIN_URL . 'assets/css/learn.css',
-		array( self::STYLE ),
-		WPCPM_VERSION
-	);
-}
-```
-
-In `WPCPM_Students_Dashboard::render()`, immediately after `wp_enqueue_style( self::STYLE );`, enqueue the registered Learn stylesheet:
-
-```php
-if ( class_exists( 'WPCPM_Learn_Progress_Card' ) && class_exists( 'WPCPM_Learn_Progress' ) && WPCPM_Learn_Progress::enabled() ) {
-	wp_enqueue_style( WPCPM_Learn_Progress_Card::STYLE );
-}
-```
-
-### Block #8: the Learn line on the Mentor Report Card
-
-Written against WPCredits Program Manager **1.123.98**, where `render_mentee()`
-takes a fourth parameter, `$may_say`, and already finds the student's account
-with `WPCPM_Students_Sync::user_for_record( $record )`. Search for the method
-and for the Hours row by name, not by line number.
-
-In `WPCPM_Mentors_Dashboard::render_mentee()`, inside the `$fields` array, add
-this entry right after the Hours row, the one that ends with
-`'value' => self::logged_hours( $mentee, $student, $named ),` and `) : null,`:
-
-```php
-// Learn Link: one summary line from the local cache only (decision 2 in #2). The Mentor
-// Report Card never calls Learn. A row with no WordPress account reads "Learn: not connected".
-class_exists( 'WPCPM_Learn_Progress_Mentor' ) && WPCPM_Learn_Progress::enabled() ? array(
-	'label' => __( 'Learn', 'wpcredits-program-manager' ),
-	'value' => WPCPM_Learn_Progress_Mentor::line( $student instanceof WP_User ? (int) $student->ID : 0 ),
-) : null,
-```
-
-- The entry is `null` while `learn_enabled` is off, and `$fields` already goes
-  through `array_filter()`, as the Hours row does, so the page then has no Learn
-  row.
-- `class_exists()` comes first, as the method already does for
-  `WPCPM_Student_Flags`. The plugin's `bin/test-mentors-dashboard.php` has no
-  Learn stand-ins and stays green without a change.
-- `line()` returns plain text. `render_row()` escapes the value with
-  `esc_html()`, so the line is not escaped twice.
-- The value is never empty, so the row never shows as "Not set".
-- The line reads only `WPCPM_Learn_Progress::state_for()` and the cached
-  progress. It never calls `WPCPM_Learn_Progress_Sync::refresh()`,
-  `WPCPM_Learn_Client` or `WPCPM_Learn`, and `bin/test-learn-mentor.php` fails if
-  it does.
-
-| Student | Line |
-| --- | --- |
-| Connected with results; also "unavailable" with an older cache | Learn: 40% of the track course, 3 of 8 lessons |
-| Not connected, or no WordPress account | Learn: not connected |
-| Withdrawn | Learn: connection withdrawn |
-| "Unavailable" with no cache | Learn: no results yet |
-
-The numbers are those of the first cached course, which is the track course by
-contract section 1.4 and decision 4. Decision 2 limits the line to students who
-have a mentor, so it appears only on the Mentor Report Card.
-
-### Block #9: the "not connected" search on the Mentor Report Card
-
-Written against WPCredits Program Manager **1.123.98**. Search for
-`triage_data()` by name. Three edits, all inside that method.
-
-At the top of the method, right after
-`$format   = (string) get_option( 'date_format' );`:
-
-```php
-// Learn Link (block #9): each student's Learn facet, from the local cache only.
-$learn_on = class_exists( 'WPCPM_Learn_Progress_Mentor' ) && WPCPM_Learn_Progress::enabled();
-```
-
-Inside the `foreach`, right after the `$students[ $record ] = array( … );`
-that ends with
-`'search'      => self::search_haystack( $mentee, $institution, $team ),`:
-
-```php
-// Learn Link (block #9): `connected`, `not_connected` or `withdrawn`, and the words a
-// search for "not connected" finds the student by. The search is the filter.
-if ( $learn_on ) {
-	$account    = WPCPM_Students_Sync::user_for_record( $record );
-	$account_id = $account instanceof WP_User ? (int) $account->ID : 0;
-	$words      = WPCPM_Learn_Progress_Mentor::search_words( $account_id );
-
-	$students[ $record ]['learn'] = WPCPM_Learn_Progress_Mentor::facet( $account_id );
-
-	if ( '' !== $words ) {
-		$students[ $record ]['search'] = trim( $students[ $record ]['search'] . ' ' . $words );
-	}
-}
-```
-
-In the returned array, change the closing `),` of `'i18n' => array( … )`, the
-line right after `'until' => __( 'until %s', … ),`, to:
-
-```php
-) + ( $learn_on ? array( 'learnFilter' => __( 'Not connected to Learn', 'wpcredits-program-manager' ) ) : array() ),
-```
-
-- `assets/js/triage.js` does not change (Maciej in #45, 17/11: the Mentor
-  Report Card moves into the new dashboard frame next). Its search matches a
-  lowercase piece of each student's `search`, so typing "not connected" shows
-  only the students who are not connected, and the match count and the group
-  counts follow. "connection withdrawn" finds the withdrawn ones.
-- A connected student gets no Learn words, so "not connected" never matches
-  one. `learn` and `learnFilter` are there for the new frame's filter.
-- With Learn Link off, `triage_data()` is exactly as before: no `learn`, no
-  `learnFilter`, the same `search`.
-- `facet()` and `search_words()` read `state_for()` and the cache only, like
-  `line()`, and `bin/test-learn-mentor.php` checks them with the same network
-  doubles. The plugin's `bin/test-mentors-dashboard.php` and
-  `bin/test-mentors-screen.php` stay green with blocks #8 and #9 applied.
-
-### Block #11: configurable public Learn API root
-
-`WPCPM_Learn` normally reads the public API on `learn.wordpress.org`. Learn Link
-also runs against local and staging Learn sites, whose address already lives in
-the validated `learn_base_url` setting. In `WPCPM_Learn::get()`, replace the
-fixed API concatenation with a filtered root while keeping the constant as the
-default:
-
-```php
-/**
- * Filters the public Learn REST API root.
- *
- * @param string $api Public Learn REST API root.
- */
-$api = function_exists( 'apply_filters' )
-	? (string) apply_filters( 'wpcpm_learn_api_base', self::API )
-	: self::API;
-
-$response = wp_remote_get(
-	rtrim( $api, '/' ) . '/' . ltrim( $path, '/' ),
-	array(
-		'timeout'     => 5,
-		'redirection' => 3,
-	)
-);
-```
-
-The filter is registered by `WPCPM_Learn_Progress::init()` only after the
-`learn_enabled` check. Its callback converts the configured site address to its
-REST root, for example `http://localhost:8882/wp-json/`. With Learn Link off,
-the filter is absent and the existing production address is unchanged. The
-`function_exists()` fallback keeps the plugin's isolated `bin/test-learn.php`
-suite unchanged: outside WordPress, the reader continues with `WPCPM_Learn::API`.
-
-### Block #13: register the editable withdrawal email
-
-`WPCPM_Learn_Progress::handle_withdraw()` sends the student one message with
-the context `learn-connection-withdrawn` and builds it through
-`WPCPM_Mail_Templates::render()`. Decision 8 requires Administrators to be able
-to change its wording without changing code.
-
-First, add this entry to the `$list` in `WPCPM_Mail_Catalog::emails()`:
-
-```php
-'learn-connection-withdrawn' => array( __( 'Learn connection withdrawn, to the student', 'wpcredits-program-manager' ), self::MODULE_OTHER, self::TYPE_STUDENT ),
-```
-
-Then add the existing Other module to `WPCPM_Mail_Templates::AREAS`:
-
-```php
-WPCPM_Mail_Catalog::MODULE_OTHER => 'other',
-```
-
-Create `includes/mail/templates/other.php` with the
-`learn-connection-withdrawn` template. Its shipped subject must be exactly
-`Your Learn connection was withdrawn`. Its body uses the required
-`{student_name}`, `{administrator_name}` and `{reason}` placeholders, and says
-that the student cannot reconnect alone and must contact a program
-Administrator, who can allow it again:
-
-```php
-<?php
-/**
- * The Other area's editable emails, as the template registry ships them.
- *
- * @package WPCreditsProgramManager
- */
-
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
-
-return array(
-	'learn-connection-withdrawn' => array(
-		'trigger'      => __( 'When an Administrator withdraws a student\'s Learn connection.', 'wpcredits-program-manager' ),
-		'subject'      => __( 'Your Learn connection was withdrawn', 'wpcredits-program-manager' ),
-		'body'         => implode(
-			"\n\n",
-			array(
-				sprintf(
-					/* translators: %s: student display name. */
-					__( 'Hello %s,', 'wpcredits-program-manager' ),
-					'{student_name}'
-				),
-				sprintf(
-					/* translators: %s: Administrator display name. */
-					__( '%s withdrew your Learn connection from the WordPress Credits Program.', 'wpcredits-program-manager' ),
-					'{administrator_name}'
-				),
-				__( 'Reason:', 'wpcredits-program-manager' ) . "\n{reason}",
-				__( 'You cannot reconnect your Learn account yourself. Contact a program Administrator, who can allow it again.', 'wpcredits-program-manager' ),
-			)
-		) . "\n",
-		'placeholders' => array(
-			'student_name'       => array(
-				'means'    => __( 'The student\'s display name.', 'wpcredits-program-manager' ),
-				'example'  => 'Sam Student',
-				'required' => true,
-			),
-			'administrator_name' => array(
-				'means'    => __( 'The display name of the Administrator who withdrew the connection.', 'wpcredits-program-manager' ),
-				'example'  => 'Ada Administrator',
-				'required' => true,
-			),
-			'reason'             => array(
-				'means'     => __( 'The required withdrawal reason the Administrator typed. It goes in the body, never in the subject, which the mail log keeps.', 'wpcredits-program-manager' ),
-				'example'   => 'The student left the program.',
-				'required'  => true,
-				'body_only' => true,
-			),
-		),
-	),
-);
-```
-
-In `bin/test-mail-catalog.php`, update the number of non-WordPress and
-non-Two-Factor messages from `110` to `111`. Once the Learn progress module is
-present in the plugin, the source scan also finds this literal context, so
-update that assertion from `37` to `38`. Keep the existing assertions that
-every source context is cataloged and every catalog entry is sent; they
-must pass without a special-case exclusion.
-
-Finally, update `bin/test-mail-templates.php` so its complete expected registry
-includes this template and its three required body placeholders. Verify that a
-rendered example includes the Administrator, the sanitized reason, the no-self-
-reconnect instruction and the instruction to contact a program Administrator.
-
-### Block #1a: load the module in normal and uninstall requests
-
-In `wpcredits-program-manager.php`, after the existing Learn and secret classes
-are loaded, add:
-
-```php
-require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress.php';
-```
-
-In `uninstall.php`, beside its existing `class-wpcpm-learn.php` include, load
-the same module with the uninstall file's path convention. `bin/test-roles.php`
-checks that every class loaded by the plugin is also available to uninstall:
-
-```php
+require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-client.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-progress-card.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-progress.php';
 ```
 
+Keep the normal and uninstall loaders in the same dependency order as blocks
+#1b and #1c. `bin/test-roles.php` checks that classes loaded by the plugin and
+needed during uninstall are available to the uninstall request.
+
 ### Block #1b: load the synchronization class in normal and uninstall requests
+
+In 1.123.107 both loaders still use explicit `require_once` lists, so this block
+still applies immediately after block #1a in each list.
 
 In `wpcredits-program-manager.php`, right after `class-wpcpm-learn-progress.php`
 is loaded, add:
@@ -366,6 +114,9 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-p
 ```
 
 ### Block #1c: load the mentor line in normal and uninstall requests
+
+In 1.123.107 both loaders still use explicit `require_once` lists, so this block
+still applies immediately after block #1b in each list.
 
 In `wpcredits-program-manager.php`, right after block #1b's
 `class-wpcpm-learn-progress-sync.php` line, add:
@@ -385,6 +136,10 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/modules/class-wpcpm-learn-p
 
 ### Block #2: boot the module and keep the isolated screen suite loadable
 
+In 1.123.107 `WPCPM_Students::boot()` still calls
+`WPCPM_Students_Dashboard::init()` before the other student features, so the
+insertion point remains valid.
+
 In `WPCPM_Students::boot()`, immediately after
 `WPCPM_Students_Dashboard::init()`, add:
 
@@ -402,6 +157,10 @@ class WPCPM_Learn_Progress {
 ```
 
 ### Block #3: Learn Link settings
+
+In 1.123.107 settings still pass through `defaults()`, exactly one entry in
+`scopes()`, and `write()`. The `advanced` scope and the boolean-write loop are
+still present, so all five additions remain necessary.
 
 In `WPCPM_Settings::defaults()`, add the five Learn Link defaults:
 
@@ -555,6 +314,9 @@ The URL regression cases below include the environment stub needed by
 `bin/test-settings.php`.
 
 ### Block #4: Learn Link settings screen
+
+In 1.123.107 `WPCPM_Settings_Screen::render_tab_advanced()` still owns the
+Advanced tab. The Learn Link section remains an addition to that method.
 
 In `WPCPM_Settings_Screen::render_tab_advanced()`, add the Learn Link section after the existing Invitations section:
 
@@ -901,16 +663,174 @@ $GLOBALS['signed_in']        = $wpcpm_url_saved_user;
 $GLOBALS['environment_type'] = $wpcpm_url_saved_env;
 ```
 
+### Block #5: Student Report Card panel
+
+In 1.123.107 `render_links()` still draws the course button, hours and Partners
+line inside the My course section. It has no hook for a full-width panel, so the
+explicit call below still applies.
+
+In `WPCPM_Students_Dashboard::render_links()`, keep the existing two-column course content together and preserve the existing Partners output. Render the Learn panel after Partners and at full width, immediately before closing the My course section.
+
+`WPCPM_Learn_Progress::panel()` reads the normalized progress stored in the student's Learn cache and passes it to the card renderer. It never reads a fixture or calls Learn directly. When the student views their own card with an expired cache, the panel may ask `WPCPM_Learn_Progress_Sync` to refresh once when that optional class is available. An Administrator viewing another student's card never starts that refresh. `state_for()` gives withdrawal and connection state priority, then compares the last operational error with the cache time before choosing the visible progress state.
+
+```php
+self::render_course_button( $course );
+WPCPM_Student_Report_Form::render_hours( $student, $program );
+
+echo '</div>';
+
+echo $partners; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built by this renderer from escaped values.
+
+if ( class_exists( 'WPCPM_Learn_Progress' ) ) {
+	echo WPCPM_Learn_Progress::panel( $student ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The card renderer escapes every value.
+}
+
+echo '</section>';
+```
+
+### Block #6: Learn progress stylesheet
+
+In 1.123.107 `register()` still registers `student.css` and `render()` still
+enqueues it before its early returns. Those remain the correct stylesheet
+registration and enqueue points.
+
+In `WPCPM_Students_Dashboard::register()`, after registering `self::STYLE`, register the Learn stylesheet with the Student Report Card stylesheet as its dependency:
+
+```php
+if ( class_exists( 'WPCPM_Learn_Progress_Card' ) && ! wp_style_is( WPCPM_Learn_Progress_Card::STYLE, 'registered' ) ) {
+	wp_register_style(
+		WPCPM_Learn_Progress_Card::STYLE,
+		WPCPM_PLUGIN_URL . 'assets/css/learn.css',
+		array( self::STYLE ),
+		WPCPM_VERSION
+	);
+}
+```
+
+In `WPCPM_Students_Dashboard::render()`, immediately after `wp_enqueue_style( self::STYLE );`, enqueue the registered Learn stylesheet:
+
+```php
+if ( class_exists( 'WPCPM_Learn_Progress_Card' ) && class_exists( 'WPCPM_Learn_Progress' ) && WPCPM_Learn_Progress::enabled() ) {
+	wp_enqueue_style( WPCPM_Learn_Progress_Card::STYLE );
+}
+```
+
 ### Block #7: clear the nightly warmer on deactivation
 
-In `wpcredits-program-manager.php`, inside `wpcpm_deactivate()`, clear the scheduled `wpcpm_learn_progress_nightly` hook and any active run lock alongside `WPCPM_Outcome_Figures::deactivate()`:
+In 1.123.107 `wpcpm_deactivate()` calls both
+`WPCPM_Outcome_Figures::deactivate()` and `WPCPM_MCP::deactivate()`. Keep the MCP
+call and insert the Learn Link cleanup between them:
 
 ```php
 WPCPM_Outcome_Figures::deactivate();
 WPCPM_Learn_Progress_Sync::deactivate();
+WPCPM_MCP::deactivate();
 ```
 
+### Block #8: the Learn line on the Mentor Report Card
+
+Verified against WPCredits Program Manager **1.123.107**, where `render_mentee()`
+takes a fourth parameter, `$may_say`, and already finds the student's account
+with `WPCPM_Students_Sync::user_for_record( $record )`. Search for the method
+and for the Hours row by name, not by line number.
+
+In `WPCPM_Mentors_Dashboard::render_mentee()`, inside the `$fields` array, add
+this entry right after the Hours row, the one that ends with
+`'value' => self::logged_hours( $mentee, $student, $named ),` and `) : null,`:
+
+```php
+// Learn Link: one summary line from the local cache only (decision 2 in #2). The Mentor
+// Report Card never calls Learn. A row with no WordPress account reads "Learn: not connected".
+class_exists( 'WPCPM_Learn_Progress_Mentor' ) && WPCPM_Learn_Progress::enabled() ? array(
+	'label' => __( 'Learn', 'wpcredits-program-manager' ),
+	'value' => WPCPM_Learn_Progress_Mentor::line( $student instanceof WP_User ? (int) $student->ID : 0 ),
+) : null,
+```
+
+- The entry is `null` while `learn_enabled` is off, and `$fields` already goes
+  through `array_filter()`, as the Hours row does, so the page then has no Learn
+  row.
+- `class_exists()` comes first, as the method already does for
+  `WPCPM_Student_Flags`. The plugin's `bin/test-mentors-dashboard.php` has no
+  Learn stand-ins and stays green without a change.
+- `line()` returns plain text. `render_row()` escapes the value with
+  `esc_html()`, so the line is not escaped twice.
+- The value is never empty, so the row never shows as "Not set".
+- The line reads only `WPCPM_Learn_Progress::state_for()` and the cached
+  progress. It never calls `WPCPM_Learn_Progress_Sync::refresh()`,
+  `WPCPM_Learn_Client` or `WPCPM_Learn`, and `bin/test-learn-mentor.php` fails if
+  it does.
+
+| Student | Line |
+| --- | --- |
+| Connected with results; also "unavailable" with an older cache | Learn: 40% of the track course, 3 of 8 lessons |
+| Not connected, or no WordPress account | Learn: not connected |
+| Withdrawn | Learn: connection withdrawn |
+| "Unavailable" with no cache | Learn: no results yet |
+
+The numbers are those of the first cached course, which is the track course by
+contract section 1.4 and decision 4. Decision 2 limits the line to students who
+have a mentor, so it appears only on the Mentor Report Card.
+
+### Block #9: the "not connected" search on the Mentor Report Card
+
+Verified against WPCredits Program Manager **1.123.107**. Search for
+`triage_data()` by name. Three edits, all inside that method.
+
+At the top of the method, right after
+`$format   = (string) get_option( 'date_format' );`:
+
+```php
+// Learn Link (block #9): each student's Learn facet, from the local cache only.
+$learn_on = class_exists( 'WPCPM_Learn_Progress_Mentor' ) && WPCPM_Learn_Progress::enabled();
+```
+
+Inside the `foreach`, right after the `$students[ $record ] = array( … );`
+that ends with
+`'search'      => self::search_haystack( $mentee, $institution, $team ),`:
+
+```php
+// Learn Link (block #9): `connected`, `not_connected` or `withdrawn`, and the words a
+// search for "not connected" finds the student by. The search is the filter.
+if ( $learn_on ) {
+	$account    = WPCPM_Students_Sync::user_for_record( $record );
+	$account_id = $account instanceof WP_User ? (int) $account->ID : 0;
+	$words      = WPCPM_Learn_Progress_Mentor::search_words( $account_id );
+
+	$students[ $record ]['learn'] = WPCPM_Learn_Progress_Mentor::facet( $account_id );
+
+	if ( '' !== $words ) {
+		$students[ $record ]['search'] = trim( $students[ $record ]['search'] . ' ' . $words );
+	}
+}
+```
+
+In the returned array, change the closing `),` of `'i18n' => array( … )`, the
+line right after `'until' => __( 'until %s', … ),`, to:
+
+```php
+) + ( $learn_on ? array( 'learnFilter' => __( 'Not connected to Learn', 'wpcredits-program-manager' ) ) : array() ),
+```
+
+- `assets/js/triage.js` does not change (Maciej in #45, 17/11: the Mentor
+  Report Card moves into the new dashboard frame next). Its search matches a
+  lowercase piece of each student's `search`, so typing "not connected" shows
+  only the students who are not connected, and the match count and the group
+  counts follow. "connection withdrawn" finds the withdrawn ones.
+- A connected student gets no Learn words, so "not connected" never matches
+  one. `learn` and `learnFilter` are there for the new frame's filter.
+- With Learn Link off, `triage_data()` is exactly as before: no `learn`, no
+  `learnFilter`, the same `search`.
+- `facet()` and `search_words()` read `state_for()` and the cache only, like
+  `line()`, and `bin/test-learn-mentor.php` checks them with the same network
+  doubles. The plugin's `bin/test-mentors-dashboard.php` and
+  `bin/test-mentors-screen.php` stay green with blocks #8 and #9 applied.
+
 ### Block #10: remove Learn progress data on uninstall
+
+In 1.123.107 `uninstall.php` still performs explicit option, user-meta, cron and
+transient cleanup. It has no Learn Link data cleanup, so this block still
+applies after blocks #1a and #1b make the constants available.
 
 In `uninstall.php` (which already loads `class-wpcpm-learn-progress.php` and `class-wpcpm-learn-progress-sync.php` via blocks `#1a` and `#1b`), delete every user meta key whose constant name on `WPCPM_Learn_Progress` begins with `META_`, delete `WPCPM_Learn_Progress_Sync::RUN_OPTION` and `LOCK_OPTION`, and clear `WPCPM_Learn_Progress_Sync::HOOK`:
 
@@ -944,9 +864,167 @@ In `bin/test-uninstall.php`:
 
 ### Block #10b: start data lifecycle hooks regardless of the switch
 
+In 1.123.107 `wpcpm_bootstrap()` still starts global lifecycle services before
+`WPCPM_Modules::boot()`. This is the correct unconditional location for the
+privacy and account-deletion hooks.
+
 In `wpcredits-program-manager.php`, inside `wpcpm_bootstrap()`, register the data lifecycle hooks unconditionally so account deletion cleanup and WordPress privacy export/erase tools continue working even when `learn_enabled` is turned off:
 
 ```php
 WPCPM_Outcome_Figures::init();
 WPCPM_Learn_Progress_Sync::lifecycle();
 ```
+
+### Block #11: configurable public Learn API root
+
+In 1.123.107 `WPCPM_Learn::get()` is still private and concatenates
+`self::API . $path` directly. `WPCPM_Learn` normally reads the public API on
+`learn.wordpress.org`. Learn Link
+also runs against local and staging Learn sites, whose address already lives in
+the validated `learn_base_url` setting. In `WPCPM_Learn::get()`, replace the
+fixed API concatenation with a filtered root while keeping the constant as the
+default:
+
+```php
+/**
+ * Filters the public Learn REST API root.
+ *
+ * @param string $api Public Learn REST API root.
+ */
+$api = function_exists( 'apply_filters' )
+	? (string) apply_filters( 'wpcpm_learn_api_base', self::API )
+	: self::API;
+
+$response = wp_remote_get(
+	rtrim( $api, '/' ) . '/' . ltrim( $path, '/' ),
+	array(
+		'timeout'     => 5,
+		'redirection' => 3,
+	)
+);
+```
+
+The filter is registered by `WPCPM_Learn_Progress::init()` only after the
+`learn_enabled` check. Its callback converts the configured site address to its
+REST root, for example `http://localhost:8882/wp-json/`. With Learn Link off,
+the filter is absent and the existing production address is unchanged. The
+`function_exists()` fallback keeps the plugin's isolated `bin/test-learn.php`
+suite unchanged: outside WordPress, the reader continues with `WPCPM_Learn::API`.
+
+### Block #12: add the Learn progress section to the student guide
+
+Verified against WPCredits Program Manager **1.123.107**. `bin/build-docs.php`
+loads the guide definitions from `bin/docs-guides.php`; the section list is no
+longer declared directly in the builder. After
+`docs/sections/15-student-learn-progress.md` is copied into the plugin, make
+these three additions in `bin/docs-guides.php`:
+
+1. Add `'15-student-learn-progress'` immediately after
+   `'14-student-program'` in the `students` guide's `parts` array.
+2. Add it in the same position in the `mentors` guide's `parts` array, because
+   that guide repeats what students see.
+3. Add it after `'14-student-program'` in the mentor guide's `demote` array so
+   its headings remain nested under "What your students read".
+
+Then run `php bin/build-docs.php`. The generated Student and Mentor guides must
+contain the new section once each, and `bin/check-standards.sh` must remain
+green.
+
+### Block #13: register the editable withdrawal email
+
+In 1.123.107 the mail catalog still has an Other area, but it has no
+`learn-connection-withdrawn` entry; `WPCPM_Mail_Templates::AREAS` has no Other
+template file, and `includes/mail/templates/other.php` does not exist. The
+catalog, registry, new area file and their suites therefore still need this
+block.
+
+`WPCPM_Learn_Progress::handle_withdraw()` sends the student one message with
+the context `learn-connection-withdrawn` and builds it through
+`WPCPM_Mail_Templates::render()`. Decision 8 requires Administrators to be able
+to change its wording without changing code.
+
+First, add this entry to the `$list` in `WPCPM_Mail_Catalog::emails()`:
+
+```php
+'learn-connection-withdrawn' => array( __( 'Learn connection withdrawn, to the student', 'wpcredits-program-manager' ), self::MODULE_OTHER, self::TYPE_STUDENT ),
+```
+
+Then add the existing Other module to `WPCPM_Mail_Templates::AREAS`:
+
+```php
+WPCPM_Mail_Catalog::MODULE_OTHER => 'other',
+```
+
+Create `includes/mail/templates/other.php` with the
+`learn-connection-withdrawn` template. Its shipped subject must be exactly
+`Your Learn connection was withdrawn`. Its body uses the required
+`{student_name}`, `{administrator_name}` and `{reason}` placeholders, and says
+that the student cannot reconnect alone and must contact a program
+Administrator, who can allow it again:
+
+```php
+<?php
+/**
+ * The Other area's editable emails, as the template registry ships them.
+ *
+ * @package WPCreditsProgramManager
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return array(
+	'learn-connection-withdrawn' => array(
+		'trigger'      => __( 'When an Administrator withdraws a student\'s Learn connection.', 'wpcredits-program-manager' ),
+		'subject'      => __( 'Your Learn connection was withdrawn', 'wpcredits-program-manager' ),
+		'body'         => implode(
+			"\n\n",
+			array(
+				sprintf(
+					/* translators: %s: student display name. */
+					__( 'Hello %s,', 'wpcredits-program-manager' ),
+					'{student_name}'
+				),
+				sprintf(
+					/* translators: %s: Administrator display name. */
+					__( '%s withdrew your Learn connection from the WordPress Credits Program.', 'wpcredits-program-manager' ),
+					'{administrator_name}'
+				),
+				__( 'Reason:', 'wpcredits-program-manager' ) . "\n{reason}",
+				__( 'You cannot reconnect your Learn account yourself. Contact a program Administrator, who can allow it again.', 'wpcredits-program-manager' ),
+			)
+		) . "\n",
+		'placeholders' => array(
+			'student_name'       => array(
+				'means'    => __( 'The student\'s display name.', 'wpcredits-program-manager' ),
+				'example'  => 'Sam Student',
+				'required' => true,
+			),
+			'administrator_name' => array(
+				'means'    => __( 'The display name of the Administrator who withdrew the connection.', 'wpcredits-program-manager' ),
+				'example'  => 'Ada Administrator',
+				'required' => true,
+			),
+			'reason'             => array(
+				'means'     => __( 'The required withdrawal reason the Administrator typed. It goes in the body, never in the subject, which the mail log keeps.', 'wpcredits-program-manager' ),
+				'example'   => 'The student left the program.',
+				'required'  => true,
+				'body_only' => true,
+			),
+		),
+	),
+);
+```
+
+In `bin/test-mail-catalog.php`, update the number of non-WordPress and
+non-Two-Factor messages from `124` to `125`. Once the Learn progress module is
+present in the plugin, the source scan also finds this literal context, so
+update that assertion from `46` to `47`. Keep the existing assertions that
+every source context is cataloged and every catalog entry is sent; they
+must pass without a special-case exclusion.
+
+Finally, update `bin/test-mail-templates.php` so its complete expected registry
+includes this template and its three required body placeholders. Verify that a
+rendered example includes the Administrator, the sanitized reason, the no-self-
+reconnect instruction and the instruction to contact a program Administrator.
