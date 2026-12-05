@@ -2,10 +2,10 @@
 
 - **Status:** draft. The rows marked **Pending** in section 5 wait for their owners' results in [#75](https://github.com/WordPress/learn-link/issues/75), and the line references are checked again against the final code before this is merged.
 - **Scope:** the Learn half (`learn/learn-progress-api/`) and the Dashboard half (`dashboard/`).
-- **Commit reviewed:** `179cd87` (`trunk`, December 3, 2026).
+- **Code reviewed:** `trunk` at `179cd87`, with the Phase 4 branches for #73, #74, #75 and #77 merged on top of it (December 5, 2026). Of the files cited here, only `learn/learn-progress-api/inc/authorize.php` differs from `179cd87`: its activation hook moved to the loader (#77).
 - **Written by:** Wilberth Mora. **Test results from:** Rafael Marín (Learn and the client) and Pedro Navarro (Dashboard).
 
-**The property this review checks.** A token returns only the progress of the learner who approved it. No parameter, header or cookie changes whose progress is read. On the Dashboard, a student sees only their own results. Program Administrators see full results and a mentor sees a one-line summary, as the consent screen says (`learn/learn-progress-api/inc/authorize.php:297`).
+**The property this review checks.** A token returns only the progress of the learner who approved it. No parameter, header or cookie changes whose progress is read. On the Dashboard, a student sees only their own results. Program Administrators see full results and a mentor sees a one-line summary, as the consent screen says (`learn/learn-progress-api/inc/authorize.php:286`).
 
 **Conclusion.** Pending. It is written when every row of section 5 has a result.
 
@@ -58,20 +58,20 @@ The private post type `learn_progress_grant` holds one grant per learner and cli
 
 #### `/learn-link/authorize/` (GET and POST)
 
-- **Authentication:** the learner's own session on Learn. Without it, the page sends them to sign in (`learn/learn-progress-api/inc/authorize.php:97`).
-- **Authorization:** the whole request is validated before anything is shown or stored, for GET and again for POST (`learn/learn-progress-api/inc/authorize.php:91`). A POST also needs the nonce (`learn/learn-progress-api/inc/authorize.php:110`).
-- **Inputs:** `client_id`, `redirect_uri`, `state`, `code_challenge` and `code_challenge_method`; on POST, `decision` and the nonce. The redirect address must equal a registered one exactly (`learn/learn-progress-api/inc/authorize.php:180`).
+- **Authentication:** the learner's own session on Learn. Without it, the page sends them to sign in (`learn/learn-progress-api/inc/authorize.php:86`).
+- **Authorization:** the whole request is validated before anything is shown or stored, for GET and again for POST (`learn/learn-progress-api/inc/authorize.php:80`). A POST also needs the nonce (`learn/learn-progress-api/inc/authorize.php:99`).
+- **Inputs:** `client_id`, `redirect_uri`, `state`, `code_challenge` and `code_challenge_method`; on POST, `decision` and the nonce. The redirect address must equal a registered one exactly (`learn/learn-progress-api/inc/authorize.php:169`).
 - **Outputs:** the form, with the program's name, the course titles and the learner's own username. After a decision, a redirect to the registered address with a one-time code, or with `access_denied`. No progress.
-- **Why it cannot return another learner's data:** the grant is created for `get_current_user_id()` (`learn/learn-progress-api/inc/authorize.php:124`). No field names a learner. The page cannot be put in a frame (`learn/learn-progress-api/inc/authorize.php:374`), so a click on Approve is the learner's own.
+- **Why it cannot return another learner's data:** the grant is created for `get_current_user_id()` (`learn/learn-progress-api/inc/authorize.php:113`). No field names a learner. The page cannot be put in a frame (`learn/learn-progress-api/inc/authorize.php:363`), so a click on Approve is the learner's own.
 - **Tests:** SEC-09, SEC-10, SEC-12.
 
 #### `/learn-link/authorize/?view=connections`
 
-- **Authentication:** the learner's own session (`learn/learn-progress-api/inc/authorize.php:145`).
+- **Authentication:** the learner's own session (`learn/learn-progress-api/inc/authorize.php:134`).
 - **Authorization:** none beyond that: it is the learner's own page.
 - **Inputs:** `view`, which only selects the page.
 - **Outputs:** for each connection, the program, the course titles and the dates. No progress, hash or token.
-- **Why it cannot return another learner's data:** the user is `wp_get_current_user()` (`learn/learn-progress-api/inc/authorize.php:156`), and the grants are searched by that author (`learn/learn-progress-api/inc/connections.php:49`).
+- **Why it cannot return another learner's data:** the user is `wp_get_current_user()` (`learn/learn-progress-api/inc/authorize.php:145`), and the grants are searched by that author (`learn/learn-progress-api/inc/connections.php:49`).
 - **Tests:** `integration-connections.php`.
 
 #### Profile section and `admin-post.php?action=learn_progress_revoke_grant`
@@ -164,8 +164,8 @@ Section 6 of the technical guide, "Security checklist for the Learn half". The q
 |---|---|---|---|
 | 1 | "Authenticate the token inside each learn-progress route's permission callback. Never use the determine_current_user filter for it, or the token would work on every other route of Learn too." | `GET /me` authenticates in its permission callback (`learn/learn-progress-api/inc/rest.php:46`). The code never hooks `determine_current_user` and never calls `wp_set_current_user()`. See the note below for `DELETE /token` | SEC-07 |
 | 2 | "Store only a hash of each token; compare with hash_equals(). Tokens are 32 random bytes." | `random_bytes( 32 )` (`learn/learn-progress-api/inc/tokens.php:22`), a keyed SHA-256 hash (`learn/learn-progress-api/inc/tokens.php:36`) and `hash_equals()` (`learn/learn-progress-api/inc/tokens.php:109`) | SEC-17, `test-tokens-pure.php` |
-| 3 | "The redirect address must match a registered one exactly. "state" is single use. PKCE uses S256 only. Codes last 10 minutes and work once." | Exact comparison (`learn/learn-progress-api/inc/authorize.php:180`); `state` deleted on first use (`dashboard/includes/modules/class-wpcpm-learn-progress.php:730`); S256 only (`learn/learn-progress-api/inc/authorize.php:181`); ten minutes (`learn/learn-progress-api/inc/grants.php:82`); one use (`learn/learn-progress-api/inc/exchange.php:139`) | SEC-09, SEC-10, SEC-11 |
-| 4 | "The consent form has a nonce and works only for a signed-in learner." | The session (`learn/learn-progress-api/inc/authorize.php:97`) and the nonce (`learn/learn-progress-api/inc/authorize.php:110`) | SEC-12 |
+| 3 | "The redirect address must match a registered one exactly. "state" is single use. PKCE uses S256 only. Codes last 10 minutes and work once." | Exact comparison (`learn/learn-progress-api/inc/authorize.php:169`); `state` deleted on first use (`dashboard/includes/modules/class-wpcpm-learn-progress.php:730`); S256 only (`learn/learn-progress-api/inc/authorize.php:170`); ten minutes (`learn/learn-progress-api/inc/grants.php:82`); one use (`learn/learn-progress-api/inc/exchange.php:139`) | SEC-09, SEC-10, SEC-11 |
+| 4 | "The consent form has a nonce and works only for a signed-in learner." | The session (`learn/learn-progress-api/inc/authorize.php:86`) and the nonce (`learn/learn-progress-api/inc/authorize.php:99`) | SEC-12 |
 | 5 | "Rate-limit reads per token (the spec suggests 60 an hour) and answer 429 with Retry-After." | 60 (`learn/learn-progress-api/inc/rate.php:15`), counted before anything is read (`learn/learn-progress-api/inc/rest.php:147`); the header (`learn/learn-progress-api/inc/rest.php:252`) | SEC-16 |
 | 6 | "Responses carry Cache-Control: no-store. Logs never contain tokens or codes." | Added to every answer of these routes, errors included (`learn/learn-progress-api/inc/rest.php:247`). Neither half writes to a log: there is no `error_log()` call | SEC-21, SEC-18 |
 | 7 | "Offer the WordPress privacy tools: export and erase a learner's grants." | The exporter (`learn/learn-progress-api/inc/privacy.php:65`) and the eraser (`learn/learn-progress-api/inc/privacy.php:164`) | `integration-privacy.php` |
@@ -184,7 +184,7 @@ Section 6 of the technical guide, "Security checklist for the Learn half". The q
 
 **API5 Broken Function Level Authorization.** Withdrawing and reopening a connection check the capability first and the nonce second, on both sites (`learn/learn-progress-api/inc/connections.php:310`, `dashboard/includes/modules/class-wpcpm-learn-progress.php:835`). SEC-19 tests people without the capability.
 
-**API6 Unrestricted Access to Sensitive Business Flows.** The sensitive flow is connecting an account. It needs a session on both sites, a nonce on both sites and the learner's own approval, and the page cannot be framed (`learn/learn-progress-api/inc/authorize.php:374`). A withdrawn student cannot connect again until an Administrator allows it (`dashboard/includes/modules/class-wpcpm-learn-progress.php:745`).
+**API6 Unrestricted Access to Sensitive Business Flows.** The sensitive flow is connecting an account. It needs a session on both sites, a nonce on both sites and the learner's own approval, and the page cannot be framed (`learn/learn-progress-api/inc/authorize.php:363`). A withdrawn student cannot connect again until an Administrator allows it (`dashboard/includes/modules/class-wpcpm-learn-progress.php:745`).
 
 **API7 Server Side Request Forgery.** Learn makes no request to an address it receives: the redirect address is only sent to the browser, and only when it is registered. The Dashboard calls one address, the `learn_base_url` setting (`dashboard/includes/modules/class-wpcpm-learn-client.php:397`), and never follows a redirect, so a token cannot be carried to another host (`dashboard/includes/modules/class-wpcpm-learn-client.php:603`). Known limit: whoever can edit the plugin's settings chooses that address. In version 1.123.98 the settings accept only HTTPS, or plain HTTP to `localhost` on a site marked as local.
 
