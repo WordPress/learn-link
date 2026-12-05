@@ -27,8 +27,8 @@ $failed_suites = array();
 echo "Running pure Learn Progress API test suites...\n\n";
 
 foreach ( $suites as $suite ) {
-	$path = __DIR__ . DIRECTORY_SEPARATOR . $suite;
-	if ( ! is_file( $path ) ) {
+	$suite_path = __DIR__ . DIRECTORY_SEPARATOR . $suite;
+	if ( ! is_file( $suite_path ) ) {
 		$results[] = array(
 			'suite'  => $suite,
 			'status' => 'FAIL',
@@ -39,7 +39,7 @@ foreach ( $suites as $suite ) {
 		continue;
 	}
 
-	$command   = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $path ) . ' 2>&1';
+	$command   = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $suite_path ) . ' 2>&1';
 	$lines     = array();
 	$exit_code = 0;
 	exec( $command, $lines, $exit_code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- CLI test runner spawning isolated PHP processes.
@@ -73,6 +73,7 @@ foreach ( $suites as $suite ) {
 	);
 }
 
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI test runner output, not HTML.
 printf( "%-32s %-6s %8s  %s\n", 'Suite', 'Status', 'Checks', 'Detail' );
 echo str_repeat( '-', 64 ) . "\n";
 
@@ -92,6 +93,7 @@ foreach ( $results as $row ) {
 		echo $row['output'] . "\n";
 	}
 }
+// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 
 $suite_count = count( $suites );
 echo "\n";
