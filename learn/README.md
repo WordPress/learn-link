@@ -9,16 +9,16 @@ A standalone WordPress plugin for `learn.wordpress.org` that exposes a learner's
 | Layer | File | Responsibility |
 |---|---|---|
 | Sensei reading | `inc/dates.php` | Normalize MySQL GMT and site-local timestamps to RFC 3339 UTC (`Z`). |
-| Sensei reading | `inc/reader.php` | Read a learner's course, lesson, and quiz progress via public Sensei APIs (strictly read-only). |
+| Sensei reading | `inc/reader.php` | Read a learner's course, lesson, and quiz progress via Sensei's public functions, plus two read-only `@internal` repository calls (`Sensei()->quiz_submission_repository->get()` and `Sensei()->course_progress_repository->get()`) ([ADR 006](../docs/decisions/006-sensei-public-functions.md)). |
 | Response | `inc/response.php` | Build the `learn-progress/1` JSON body and narrow whitelisted course IDs. |
 | Response | `inc/rest.php` | Register `/learn-progress/v1/me` and `/learn-progress/v1/token`, handle Bearer auth, and add `Cache-Control: no-store`. |
 | Authorization | `inc/clients.php` | Read and validate registered clients from the `learn_progress_clients` filter. |
 | Authorization | `inc/grants.php` | Store, look up, revoke, and delete grant posts (`learn_progress_grant`). |
 | Authorization | `inc/tokens.php` | Mint and hash authorization codes and Bearer tokens (`hash_equals()` verification). |
-| Authorization | `inc/authorize.php` | Render and process the `/learn-link/authorize/` consent screen with PKCE (`S256`) and single-use `state`. |
-| Authorization | `inc/exchange.php` | Exchange a one-time authorization code + PKCE verifier for a Bearer token. |
+| Authorization | `inc/authorize.php` | Render and process `/learn-link/authorize/` with PKCE (`S256`); checks `state` format and returns it unchanged (the Dashboard makes `state` single use, see [ADR 002](../docs/decisions/002-code-exchange-pkce.md)). |
+| Authorization | `inc/exchange.php` | Exchange a one-time authorization code + PKCE verifier for a Bearer token and enforce the per-address failure limit (`429` + `Retry-After`). |
 | Authorization | `inc/context.php` | Carry the authenticated grant and client across the REST request lifecycle. |
-| Authorization | `inc/rate.php` | Enforce per-grant read limits (`60/hour`) and per-IP token exchange failure limits (`429` + `Retry-After`). |
+| Authorization | `inc/rate.php` | Enforce the per-grant read limit (`60/hour`, `429` + `Retry-After`). |
 | Privacy | `inc/privacy.php` | Register the WordPress personal data exporter and eraser for a learner's grants without exposing hashes. |
 | Privacy | `inc/connections.php` | Render `/learn-link/authorize/?view=connections` for learners and the `edit_users` profile revocation action. |
 
@@ -53,7 +53,11 @@ add_filter(
 
 ## Local Studio setup and testing
 
-Link `learn/learn-progress-api` into your local Studio Learn site's `wp-content/plugins/learn-progress-api` using a directory junction (Windows) or symlink so edits in the repository apply immediately without copying files.
+On a fresh computer, prepare the local Learn site before running the integration suites:
+
+1. Set up the seeded Learn site from step 2 of the [top-level README](../README.md).
+2. Link `learn/learn-progress-api` into `wp-content/plugins/learn-progress-api` (directory junction on Windows or symlink) so edits apply without copying files, and activate the plugin so its activation hook flushes the `/learn-link/authorize/` rewrite rule.
+3. Add the local mu-plugin that registers the `wpcredits` client with the two seeded courses.
 
 Run the pure unit suites (no WordPress required):
 
