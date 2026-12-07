@@ -18,7 +18,7 @@ When your work needs an edit in one of these files, describe the exact lines in 
 | Student Report Card | `includes/modules/class-wpcpm-students-dashboard.php`: `register()` 130, `render()` 216, `render_links()` 912 | There are no hooks here, so the panel needs a small edit in `render_links()` that calls the Learn Link class. |
 | Mentor Report Card | `includes/modules/class-wpcpm-mentors-dashboard.php`: `triage_data()` 347; `render_mentee()` 1096, including `$may_say`; the Hours row starts at 1228 | `triage_data()` is where the "not connected" search facet goes. `render_mentee()` already resolves the student's account with `WPCPM_Students_Sync::user_for_record()`. |
 | The existing Learn reader | `includes/class-wpcpm-learn.php` | Reads public course data and the course structure, with a fetch and parse split and one-day transients. Reuse it for titles and modules; it is also your best template for an HTTP client. Tests: `bin/test-learn.php` with `bin/fixtures/learn-*.json`. |
-| Track to course | `includes/class-wpcpm-program.php`: `course_ids()` and `course_id()` 128-156; filter `wpcpm_program_course_ids` | The track seeds in `includes/tracks/seeds/*.json` carry `learn_course_id`. |
+| Track to course | `includes/class-wpcpm-program.php`: `course_id()` 163, `course_ids()` 182; filter `wpcpm_program_course_ids` 191 | The track seeds in `includes/tracks/seeds/*.json` carry `learn_course_id`. |
 | Settings and the switch | `includes/class-wpcpm-settings.php`: `defaults()` 87, `scopes()` 371, `write()` 814 | Every new key needs all three paths. There are no feature constants: switches are booleans in the option `wpcpm_settings`, for example `checker_cron_enabled`. `bin/test-settings.php` checks the round trip. |
 | Storing the token | `includes/class-wpcpm-secret.php` (AES-256-GCM): `seal_for_option()` 131, `unseal_from_option()` 143, `fingerprint()` 160 | If sealing returns a `WP_Error`, refuse; never store a token in clear. Log only the fingerprint. |
 | The nightly warmer | `includes/class-wpcpm-outcome-figures.php` 197-299 | Copy its cron pattern: schedule on `init` when missing, clear on deactivate, return early when the switch is off. |
@@ -45,24 +45,24 @@ From section 8.4 of the technical guide. Follow the code, not the spec, on each 
 The statuses below come from the F2 staging build record. Maciej must confirm
 them in the pull request for #76 before this list is used for the next build.
 
-| Block | Existing plugin file | Edit | Owner | Task | Status |
+| Block | Plugin file or suite | Edit | Owner | Task | Status |
 | --- | --- | --- | --- | --- | --- |
 | #1a | `wpcredits-program-manager.php`, `uninstall.php` | Load `class-wpcpm-learn-client.php`, `class-wpcpm-learn-progress-card.php` and `class-wpcpm-learn-progress.php` after the existing Learn and secret classes. The uninstall loader must also require `class-wpcpm-learn-progress.php`. | Pedro | P1.1/P1.3 | in the staging build 1.123.52-learnlink.1 |
 | #1b | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-sync.php` with `require_once` alongside `class-wpcpm-learn-progress.php` in both the main plugin file and `uninstall.php`. | Rafael | R2.3 | in the staging build 1.123.52-learnlink.1 |
 | #1c | `wpcredits-program-manager.php`, `uninstall.php` | Load `includes/modules/class-wpcpm-learn-progress-mentor.php` with `require_once` right after block #1b's line, in both files. | Wilberth | W3.1 / issue #48 | not in the plugin yet |
 | #2 | `includes/modules/class-wpcpm-students.php`, `WPCPM_Students::boot()`, `bin/test-students-screen.php` | Call `WPCPM_Learn_Progress::init()` after `WPCPM_Students_Dashboard::init()`, and add its no-op stub to the isolated students screen suite. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
-| #3 | `includes/class-wpcpm-settings.php` | Add the five Learn Link keys to `defaults()`, the `advanced` scope and `write()`, including validation for each value. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
-| #4 | `includes/class-wpcpm-settings-screen.php`, `WPCPM_Settings_Screen::render_tab_advanced()` | Add the Learn Link section and its five settings controls. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
-| #5 | `includes/modules/class-wpcpm-students-dashboard.php`, `render_links()` | Render `WPCPM_Learn_Progress::panel( $student )` below the course button and hours inside the My course section. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
-| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `register()` and `render()` | Register `assets/css/learn.css` after `student.css`, then enqueue it with the Student Report Card only while Learn Link is enabled. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
-| #7 | `wpcredits-program-manager.php`, `wpcpm_deactivate()` | Clear the nightly warmer cron event and any active run lock via `WPCPM_Learn_Progress_Sync::deactivate()` beside `WPCPM_Outcome_Figures::deactivate()` and the existing `WPCPM_MCP::deactivate()` call. | Rafael | R3.1 / issue #47 | not in the plugin yet |
+| #3 | `includes/class-wpcpm-settings.php`, `bin/test-settings.php` | Add the five Learn Link keys to `defaults()`, the `advanced` scope and `write()`, validate each value, and refuse invalid course IDs or URLs through the settings writer's native field-refusal path. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
+| #4 | `includes/class-wpcpm-settings-screen.php`, `docs/sections/31-admin-settings.md`, `bin/test-settings.php`, `bin/test-settings-choices.php` | Add the Learn Link section and its five settings controls, document it, and update every complete settings-screen expectation. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1 |
+| #5 | `includes/modules/class-wpcpm-students-dashboard.php`, `render_links()`, `bin/test-progress-bars.php` | Render `WPCPM_Learn_Progress::panel( $student )` below the course button and hours inside the My course section, and count its native progress bar. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
+| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `includes/modules/class-wpcpm-learn-progress-card.php`, `assets/css/learn.css`, `bin/test-institution-panel.php` | Register and enqueue the Learn stylesheet, and make each sideways-scrolling course box positioned, keyboard reachable and named. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1 |
+| #7 | `wpcredits-program-manager.php`, `wpcpm_deactivate()`, `bin/test-sponsor-badge.php` | Clear the nightly warmer cron event and active run lock beside the existing deactivators, and keep the isolated badge suite loadable. | Rafael | R3.1 / issue #47 | not in the plugin yet |
 | #8 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::render_mentee()` | Add a "Learn" row to `$fields`, right after the Hours row, with `WPCPM_Learn_Progress_Mentor::line()` as its value, while Learn Link is enabled. | Wilberth | W3.1 / issue #48 | not in the plugin yet |
 | #9 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::triage_data()` | While Learn Link is enabled, give each student a `learn` facet (`connected`, `not_connected` or `withdrawn`), add "learn: not connected" or "learn: connection withdrawn" to that student's `search`, and add the label `learnFilter` to `i18n`. `assets/js/triage.js` does not change: the search is the filter. | Wilberth | W3.2 / issue #48 | not in the plugin yet |
 | #10 | `uninstall.php`, `bin/test-uninstall.php` | Delete every `META_*` user meta key declared on `WPCPM_Learn_Progress` via `ReflectionClass`, delete `RUN_OPTION` and `LOCK_OPTION`, clear `HOOK`, and verify Learn meta, options, cron hook and `wpcpm_learn_state_*` transients in the uninstall suite. | Rafael | R3.3 / issue #51 | not in the plugin yet |
 | #10b | `wpcredits-program-manager.php`, `wpcpm_bootstrap()` | Call `WPCPM_Learn_Progress_Sync::lifecycle()` unconditionally (outside the `learn_enabled` switch) so `delete_user` cleanup and WordPress privacy tools remain active when Learn Link is off. | Rafael | R3.3 / issue #51 | not in the plugin yet |
 | #11 | `includes/class-wpcpm-learn.php`, `WPCPM_Learn::get()` | Apply `wpcpm_learn_api_base` to the public REST API root, with `WPCPM_Learn::API` as the default. The Learn Link module points it at the configured `learn_base_url` only while the feature is enabled. | Pedro | P3.2 / issue #46 | not in the plugin yet |
-| #12 | `bin/docs-guides.php` | Add `15-student-learn-progress` after `14-student-program` in the student and mentor guide parts, and to the mentor guide's `demote` list. | Pedro | P4.4 / issue #76 | not in the plugin yet |
-| #13 | `includes/mail/class-wpcpm-mail-catalog.php`, `includes/mail/class-wpcpm-mail-templates.php`, `includes/mail/templates/other.php`, `bin/test-mail-catalog.php`, `bin/test-mail-templates.php` | Register `learn-connection-withdrawn` as an editable student template in the Emails tool's Other area, and update the catalog, registry and source-context tests. | Pedro | P2.4 / issue #25 | in the staging build 1.123.52-learnlink.1 |
+| #12 | `bin/docs-guides.php`, `docs/sections/15-student-learn-progress.md`, `bin/test-build-docs.php`, `bin/test-admin-menu.php` | Add the Learn progress section to the student and mentor guides, keep its role name current, and update the guide-part expectations. | Pedro | P4.4 / issue #76 | not in the plugin yet |
+| #13 | `includes/mail/class-wpcpm-mail-catalog.php`, `includes/mail/class-wpcpm-mail-templates.php`, `includes/mail/templates/other.php`, `bin/test-mail-catalog.php`, `bin/test-mail-templates.php`, `bin/test-emails-templates.php`, `bin/test-student-interest.php`, `bin/test-student-registration.php` | Register `learn-connection-withdrawn` as an editable student template in the Emails tool's Other area, and update every catalog, registry, UI and ordering expectation. | Pedro | P2.4 / issue #25 | in the staging build 1.123.52-learnlink.1 |
 
 ### Block #1a: load the Learn Link classes in normal and uninstall requests
 
@@ -248,21 +248,22 @@ if ( array_key_exists( 'learn_courses', $input ) ) {
 	if ( '' !== $raw && $valid ) {
 		$clean['learn_courses'] = implode( ',', array_unique( $courses ) );
 	} elseif ( '' !== $raw ) {
-		WPCPM_Flash::set( 'learn-courses-refused', true );
+		self::refuse(
+			$clean,
+			$current,
+			'learn_courses',
+			__( 'Enter positive whole course IDs separated by commas. The course IDs saved before were kept.', 'wpcredits-program-manager' )
+		);
 	}
 }
 ```
 
-At the **start** of `WPCPM_Settings::render_notices()`, before taking
-`settings-defaults` and before its early return, insert this notice. The method
-is already hooked to `admin_notices`; no extra hook is needed. Taking the
-notice clears its stored value for the next request. Never echo rejected input.
-
-```php
-if ( WPCPM_Flash::take( 'learn-courses-refused' ) ) {
-	echo '<div class="notice notice-error"><p>' . esc_html__( 'The Learn course IDs were not saved. Enter positive whole numbers separated by commas. Your previous course IDs were kept.', 'wpcredits-program-manager' ) . '</p></div>';
-}
-```
+Use the settings writer's existing `refuse()` path, as `mentor_course_link`
+does. It keeps the stored value, exposes the sentence through
+`last_refused()`, returns the rejected typing to the field, marks that field
+invalid and makes the settings handler queue `saved-except` instead of the
+misleading `settings` success notice. Do not add a separate Flash channel or
+an `admin_notices` branch.
 
 Validate the raw address before sanitizing it, so a missing scheme or an invalid
 host cannot be silently repaired into an accepted address. Accept HTTPS, or
@@ -292,26 +293,28 @@ if ( array_key_exists( 'learn_base_url', $input ) ) {
 		if ( $url === $raw ) {
 			$clean['learn_base_url'] = rtrim( $url, '/' );
 		} else {
-			WPCPM_Flash::set( 'learn-url-refused', true );
+			self::refuse(
+				$clean,
+				$current,
+				'learn_base_url',
+				__( 'Enter an HTTPS base URL without credentials, a query string or a fragment. HTTP is allowed only for localhost in a local environment. The URL saved before was kept.', 'wpcredits-program-manager' )
+			);
 		}
 	} else {
-		WPCPM_Flash::set( 'learn-url-refused', true );
+		self::refuse(
+			$clean,
+			$current,
+			'learn_base_url',
+			__( 'Enter an HTTPS base URL without credentials, a query string or a fragment. HTTP is allowed only for localhost in a local environment. The URL saved before was kept.', 'wpcredits-program-manager' )
+		);
 	}
 }
 ```
 
-At the start of `WPCPM_Settings::render_notices()`, beside the course list
-notice and before the `settings-defaults` early return, insert:
-
-```php
-if ( WPCPM_Flash::take( 'learn-url-refused' ) ) {
-	echo '<div class="notice notice-error"><p>' . esc_html__( 'The Learn site URL was not saved. Enter an HTTPS base URL without credentials, a query string or a fragment. HTTP is allowed only for localhost in a local environment. Your previous URL was kept.', 'wpcredits-program-manager' ) . '</p></div>';
-}
-```
-
-The notice must never include the rejected address, which may contain a password.
-The URL regression cases below include the environment stub needed by
-`bin/test-settings.php`.
+The refusal sentence must never include the rejected address, which may contain
+a password. The Settings screen's existing refusal UI prints the sentence next
+to the field and reports that everything else was saved. The URL regression
+cases below include the environment stub needed by `bin/test-settings.php`.
 
 ### Block #4: Learn Link settings screen
 
@@ -355,7 +358,7 @@ WPCPM_Settings_Rows::text_row(
 	'learn_courses',
 	__( 'Course IDs', 'wpcredits-program-manager' ),
 	$settings['learn_courses'],
-	__( 'Leave blank to use each student\'s own track course. On a test copy, enter the local course IDs, separated by commas.', 'wpcredits-program-manager' ),
+	__( 'Leave blank to use each student\'s own track course, or on a test copy enter the local course IDs separated by commas.', 'wpcredits-program-manager' ),
 	'text',
 	'',
 	''
@@ -372,7 +375,46 @@ WPCPM_Settings_Rows::number_row(
 $this->close_section();
 ```
 
-Update `docs/sections/31-admin-settings.md` and rebuild the generated guides. Extend `bin/test-settings.php` so all five controls make a round trip, a partial write without `learn_enabled` preserves its saved value, and the URL validation covers production and local environments.
+Update `docs/sections/31-admin-settings.md` with this fifth Advanced section,
+and change the Advanced introduction from twelve settings and four sections to
+seventeen settings and five sections:
+
+```markdown
+#### Learn Link
+
+Headed **Learn Link** on the screen. These settings connect the Dashboard to Learn WordPress.
+
+- **Progress connection**: **Enable Learn Link** registers the connection handlers and shows Learn progress. Default: off.
+- **Learn site URL**: the Learn site that supplies progress. It must use HTTPS, except that a local WordPress environment may use `http://localhost`. Default: `https://learn.wordpress.org`.
+- **Client ID**: the public client identifier registered on the Learn site. Default: `wpcredits`.
+- **Course IDs**: leave blank to use each student's track course, or on a test copy enter the local course IDs separated by commas. Default: blank.
+- **Student cache (hours)**: how long a student's own page trusts saved progress before reading Learn again. From 1 to 48. Default: 6.
+
+An invalid URL or course list is refused at its field, keeps the saved value and does not expose the rejected URL. Turning Learn Link off keeps the settings and stored progress, but registers no handlers and shows no Learn progress.
+```
+
+Rebuild the generated guides after the edit.
+
+Extend `bin/test-settings.php` so all five controls make a round trip, a
+partial write without `learn_enabled` preserves its saved value, and the URL
+validation covers production and local environments. Its own complete lists
+must change too:
+
+1. Append the five Learn keys to `$by_design['advanced']`.
+2. Append `'Learn Link' => 'learn-link'` to
+   `$design_sections['advanced']`.
+3. Change the missing-guide-page intro expectation from 32 to 33, including
+   the check's label.
+4. Change the Advanced control expectation from twelve/`12` to
+   seventeen/`17`.
+5. Change the Advanced number expectation from eight/`8` to nine/`9` because
+   `learn_cache_hours` is a bounded number.
+6. Keep the Course IDs help to the single sentence in the screen snippet
+   above; the suite's one-sentence-help check then needs no exception.
+7. Press the Advanced form once with an invalid Learn URL and assert that the
+   saved URL stays, the typed URL comes back in an `aria-invalid` field with
+   its refusal sentence, `saved-except` is queued and the ordinary `settings`
+   success notice is not queued.
 
 `bin/test-settings-choices.php` also loads and saves the settings. If it does
 not already define the environment helper, add the same configurable stub used
@@ -407,7 +449,7 @@ Insert the following cases after `ck()` is defined and before the final failure
 summary, followed by the course list and URL cases. These exercise the real
 `save()`, `patch()` and `get_value()` methods. Each group restores the test
 option store, user meta and signed-in user so it does not alter later cases.
-The course and URL groups also check the actual notice renderer.
+The course and URL groups also check `last_refused()` directly.
 
 ```php
 $wpcpm_roundtrip_options = $GLOBALS['opts'];
@@ -491,9 +533,9 @@ module and cannot verify the settings writer.
 
 Insert these cases after the existing `mail_contact` validation cases and before
 the final failure summary. They use the suite's existing `ck()`, in-memory
-`$GLOBALS['opts']`, and the real `WPCPM_Flash` with in-memory user meta. Apply both the validation and notice
-snippets above first. These cases exercise the real settings class, including
-the notice renderer, without changing a WordPress database.
+`$GLOBALS['opts']`, and the real settings refusal path. Apply the validation
+snippets above first. These cases exercise the real settings class without
+changing a WordPress database.
 
 ```php
 $wpcpm_learn_saved_options = $GLOBALS['opts'];
@@ -506,7 +548,7 @@ $wpcpm_learn_saved = WPCPM_Settings::save(
 	'advanced'
 );
 ck( 'Learn course IDs keep their order, normalize zeros and remove duplicates', $wpcpm_learn_saved['learn_courses'], '301001,297853' );
-ck( 'valid Learn course IDs do not queue a refusal', WPCPM_Flash::take( 'learn-courses-refused' ), '' );
+ck( 'valid Learn course IDs are not refused', WPCPM_Settings::last_refused(), array() );
 
 $wpcpm_learn_invalid_courses = array(
 	'abc',
@@ -529,34 +571,28 @@ $wpcpm_learn_invalid_courses = array(
 );
 
 foreach ( $wpcpm_learn_invalid_courses as $wpcpm_learn_case => $wpcpm_learn_input ) {
-	// A different test user avoids Flash's per-request memoized take().
+	// Keep each case independent from state a preceding write may leave behind.
 	++$GLOBALS['signed_in'];
 	$wpcpm_learn_saved = WPCPM_Settings::save( array( 'learn_courses' => $wpcpm_learn_input ), 'advanced' );
 	ck( 'invalid Learn course list keeps the saved value: ' . $wpcpm_learn_case, $wpcpm_learn_saved['learn_courses'], '301001,297853' );
-	ck( 'invalid Learn course list queues a refusal: ' . $wpcpm_learn_case, WPCPM_Flash::take( 'learn-courses-refused' ), true );
+	ck(
+		'invalid Learn course list is refused at its field: ' . $wpcpm_learn_case,
+		WPCPM_Settings::last_refused(),
+		array( 'learn_courses' => 'Enter positive whole course IDs separated by commas. The course IDs saved before were kept.' )
+	);
 }
 
 ++$GLOBALS['signed_in'];
 $wpcpm_learn_saved = WPCPM_Settings::patch( array( 'learn_cache_hours' => 12 ) );
 ck( 'omitting Learn course IDs preserves them', $wpcpm_learn_saved['learn_courses'], '301001,297853' );
-ck( 'omitting Learn course IDs does not queue a refusal', WPCPM_Flash::take( 'learn-courses-refused' ), '' );
+ck( 'omitting Learn course IDs is not refused', WPCPM_Settings::last_refused(), array() );
 
 foreach ( array( '', '   ' ) as $wpcpm_learn_case => $wpcpm_learn_input ) {
 	++$GLOBALS['signed_in'];
 	$wpcpm_learn_saved = WPCPM_Settings::save( array( 'learn_courses' => $wpcpm_learn_input ), 'advanced' );
 	ck( 'blank Learn course list saves no override: ' . $wpcpm_learn_case, $wpcpm_learn_saved['learn_courses'], '' );
-	ck( 'blank Learn course list queues no refusal: ' . $wpcpm_learn_case, WPCPM_Flash::take( 'learn-courses-refused' ), '' );
+	ck( 'blank Learn course list is not refused: ' . $wpcpm_learn_case, WPCPM_Settings::last_refused(), array() );
 }
-
-++$GLOBALS['signed_in'];
-WPCPM_Settings::save( array( 'learn_courses' => 'abc' ), 'advanced' );
-WPCPM_Flash::take( 'settings-defaults' );
-ob_start();
-WPCPM_Settings::render_notices();
-$wpcpm_learn_notice = ob_get_clean();
-ck( 'the course refusal appears even without a defaults notice', false !== strpos( $wpcpm_learn_notice, 'Your previous course IDs were kept.' ), true );
-$wpcpm_learn_pending = get_user_meta( get_current_user_id(), WPCPM_Flash::META, true );
-ck( 'the course refusal is no longer pending for the next request', isset( $wpcpm_learn_pending['learn-courses-refused'] ), false );
 
 $GLOBALS['opts']      = $wpcpm_learn_saved_options;
 $GLOBALS['umeta']     = $wpcpm_learn_saved_meta;
@@ -578,8 +614,7 @@ function wp_get_environment_type() {
 Insert the cases below after the course list cases and before the final failure
 summary. Replace any old Learn URL assertion that expects a bad URL to restore
 the default: the expected result is now the previously saved URL. These tests
-use the suite's in-memory options and user meta, and the real settings and Flash
-classes. Distinct invented user IDs avoid Flash's per-request memoization.
+use the suite's in-memory options and the real settings refusal path.
 
 ```php
 $wpcpm_url_saved_options = $GLOBALS['opts'];
@@ -603,7 +638,7 @@ foreach ( $wpcpm_url_valid_cases as $wpcpm_url_index => $wpcpm_url_case ) {
 	$GLOBALS['environment_type'] = $wpcpm_url_case[0];
 	$wpcpm_url_saved = WPCPM_Settings::save( array( 'learn_base_url' => $wpcpm_url_case[1] ), 'advanced' );
 	ck( 'valid Learn URL is normalized: ' . $wpcpm_url_index, $wpcpm_url_saved['learn_base_url'], $wpcpm_url_case[2] );
-	ck( 'valid Learn URL queues no refusal: ' . $wpcpm_url_index, WPCPM_Flash::take( 'learn-url-refused' ), '' );
+	ck( 'valid Learn URL is not refused: ' . $wpcpm_url_index, WPCPM_Settings::last_refused(), array() );
 }
 
 $wpcpm_url_invalid_cases = array(
@@ -638,24 +673,17 @@ foreach ( $wpcpm_url_invalid_cases as $wpcpm_url_index => $wpcpm_url_case ) {
 	$wpcpm_url_before = WPCPM_Settings::save( array( 'learn_base_url' => 'https://saved.example.test/wordpress' ), 'advanced' );
 	$wpcpm_url_saved  = WPCPM_Settings::save( array( 'learn_base_url' => $wpcpm_url_case[1] ), 'advanced' );
 	ck( 'invalid Learn URL keeps the saved address: ' . $wpcpm_url_index, $wpcpm_url_saved['learn_base_url'], $wpcpm_url_before['learn_base_url'] );
-	ck( 'invalid Learn URL queues a refusal: ' . $wpcpm_url_index, WPCPM_Flash::take( 'learn-url-refused' ), true );
+	ck(
+		'invalid Learn URL is refused at its field: ' . $wpcpm_url_index,
+		WPCPM_Settings::last_refused(),
+		array( 'learn_base_url' => 'Enter an HTTPS base URL without credentials, a query string or a fragment. HTTP is allowed only for localhost in a local environment. The URL saved before was kept.' )
+	);
 }
 
 ++$GLOBALS['signed_in'];
 $wpcpm_url_saved = WPCPM_Settings::patch( array( 'learn_cache_hours' => 12 ) );
 ck( 'omitting the Learn URL preserves it', $wpcpm_url_saved['learn_base_url'], 'https://saved.example.test/wordpress' );
-ck( 'omitting the Learn URL queues no refusal', WPCPM_Flash::take( 'learn-url-refused' ), '' );
-
-++$GLOBALS['signed_in'];
-WPCPM_Settings::save( array( 'learn_base_url' => 'https://demo:example-only@learn.example.test' ), 'advanced' );
-WPCPM_Flash::take( 'settings-defaults' );
-ob_start();
-WPCPM_Settings::render_notices();
-$wpcpm_url_notice = ob_get_clean();
-ck( 'the URL refusal is visible without a defaults notice', false !== strpos( $wpcpm_url_notice, 'Your previous URL was kept.' ), true );
-ck( 'the URL refusal does not expose credentials', false === strpos( $wpcpm_url_notice, 'example-only' ), true );
-$wpcpm_url_pending = get_user_meta( get_current_user_id(), WPCPM_Flash::META, true );
-ck( 'the URL refusal is cleared for the next request', isset( $wpcpm_url_pending['learn-url-refused'] ), false );
+ck( 'omitting the Learn URL is not refused', WPCPM_Settings::last_refused(), array() );
 
 $GLOBALS['opts']             = $wpcpm_url_saved_options;
 $GLOBALS['umeta']            = $wpcpm_url_saved_meta;
@@ -688,6 +716,12 @@ if ( class_exists( 'WPCPM_Learn_Progress' ) ) {
 echo '</section>';
 ```
 
+The card adds one native `<progress>` element to the six already counted by
+`bin/test-progress-bars.php`. Update that suite's opening comment and check
+label from six to seven, and change the exact count from `6` to `7`. Keep the
+existing checks that all seven bars have `max="100"`, a value and an accessible
+name.
+
 ### Block #6: Learn progress stylesheet
 
 In 1.123.107 `register()` still registers `student.css` and `render()` still
@@ -715,6 +749,54 @@ if ( class_exists( 'WPCPM_Learn_Progress_Card' ) && class_exists( 'WPCPM_Learn_P
 }
 ```
 
+`assets/css/learn.css` makes each course box scroll sideways on a narrow
+screen. In that same media-query rule, position the scroll container so its
+absolutely positioned descendants stay inside it:
+
+```css
+.wpcpm-learn__course {
+	overflow-x: auto;
+	position: relative;
+}
+```
+
+In `WPCPM_Learn_Progress_Card::courses()`, make every printed course box a
+keyboard tab stop and a named region. The ordinary course already has
+`$heading_id`; use it on both the section and heading:
+
+```php
+<section class="wpcpm-learn__course" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+	<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( $title ); ?></h5>
+```
+
+For each expected-but-missing course, build the same heading ID before the
+markup and use it on the section and heading too:
+
+```php
+$heading_id = 'wpcpm-learn-course-' . absint( $course_id );
+?>
+<section class="wpcpm-learn__course wpcpm-learn__course--missing" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+	<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( self::course_title( $ctx, $course_id ) ); ?></h5>
+```
+
+These changes make `bin/test-institution-panel.php` include the Learn course
+box in its list of sideways scroll containers, find it positioned, and find
+each occurrence with `tabindex="0"`, `role="region"` and a name.
+
+Write the two corresponding expectation edits into
+`bin/test-institution-panel.php`. Add `'.wpcpm-learn__course'` to the
+`$sideways` expected array immediately before `'.wpcpm-usage__scroll'` (the
+suite reads CSS files in filename order), and change that check's words from
+six to seven.
+In the following `$printed` expectation, add this entry in filename order:
+
+```php
+'class-wpcpm-learn-progress-card.php: .wpcpm-learn__course' => 1,
+```
+
+The expected `$unnamed` array remains empty; a course box without the tab
+stop, region role or `aria-labelledby` must therefore fail the suite.
+
 ### Block #7: clear the nightly warmer on deactivation
 
 In 1.123.107 `wpcpm_deactivate()` calls both
@@ -725,6 +807,16 @@ call and insert the Learn Link cleanup between them:
 WPCPM_Outcome_Figures::deactivate();
 WPCPM_Learn_Progress_Sync::deactivate();
 WPCPM_MCP::deactivate();
+```
+
+`bin/test-sponsor-badge.php` evaluates `wpcpm_deactivate()` in isolation. Add
+this no-op stand-in beside the suite's other loader dependencies before that
+evaluation, so the unrelated badge suite can reach its own assertions:
+
+```php
+class WPCPM_Learn_Progress_Sync {
+	public static function deactivate() {}
+}
 ```
 
 ### Block #8: the Learn line on the Mentor Report Card
@@ -930,6 +1022,22 @@ Then run `php bin/build-docs.php`. The generated Student and Mentor guides must
 contain the new section once each, and `bin/check-standards.sh` must remain
 green.
 
+The new section must use the plugin's current role name, **Administrator**,
+never the retired **Program Administrator**. In
+`docs/sections/15-student-learn-progress.md`, change the four occurrences of
+"program Administrator(s)" to "Administrator(s)"; this keeps
+`bin/test-admin-menu.php` green.
+
+`bin/test-build-docs.php` keeps its own complete guide-part expectations. In
+the check named "the other four guides keep their parts":
+
+1. Append `'15-student-learn-progress'` to the expected student parts, after
+   `'14-student-program'`.
+2. Change the expected mentor parts count from `14` to `15`.
+
+The institution and sponsor part lists and the reference expectation do not
+change.
+
 ### Block #13: register the editable withdrawal email
 
 In 1.123.107 the mail catalog still has an Other area, but it has no
@@ -949,7 +1057,10 @@ First, add this entry to the `$list` in `WPCPM_Mail_Catalog::emails()`:
 'learn-connection-withdrawn' => array( __( 'Learn connection withdrawn, to the student', 'wpcredits-program-manager' ), self::MODULE_OTHER, self::TYPE_STUDENT ),
 ```
 
-Then add the existing Other module to `WPCPM_Mail_Templates::AREAS`:
+Then append the existing Other module to the end of
+`WPCPM_Mail_Templates::AREAS`, after the Need help? area. Its position is part
+of the registry order checked by the mail, student-interest and registration
+suites:
 
 ```php
 WPCPM_Mail_Catalog::MODULE_OTHER => 'other',
@@ -1024,7 +1135,68 @@ update that assertion from `46` to `47`. Keep the existing assertions that
 every source context is cataloged and every catalog entry is sent; they
 must pass without a special-case exclusion.
 
-Finally, update `bin/test-mail-templates.php` so its complete expected registry
-includes this template and its three required body placeholders. Verify that a
-rendered example includes the Administrator, the sanitized reason, the no-self-
-reconnect instruction and the instruction to contact a program Administrator.
+Update `bin/test-mail-templates.php` with code, not only a description:
+
+1. Append `'learn-connection-withdrawn'` to the complete expected registry,
+   after `'student-question-mentor'`.
+2. Append this entry to `$shape`, in the same position:
+
+```php
+'learn-connection-withdrawn' => array(
+	"\n",
+	array( 'student_name', 'administrator_name', 'reason' ),
+	array( 'reason' ),
+),
+```
+
+3. Add a focused rendering check:
+
+```php
+$learn_withdrawn = WPCPM_Mail_Templates::render(
+	'learn-connection-withdrawn',
+	array(
+		'student_name'       => 'Sam Student',
+		'administrator_name' => 'Ada Administrator',
+		'reason'             => sanitize_textarea_field( '<b>The student left the program.</b>' ),
+	)
+);
+ck(
+	'the Learn withdrawal email names the Administrator, sanitizes the reason and explains that only an Administrator can allow reconnection',
+	array(
+		false !== strpos( $learn_withdrawn['body'], 'Ada Administrator withdrew your Learn connection' ),
+		false !== strpos( $learn_withdrawn['body'], 'The student left the program.' ),
+		false === strpos( $learn_withdrawn['body'], '<b>' ),
+		false !== strpos( $learn_withdrawn['body'], 'You cannot reconnect your Learn account yourself.' ),
+		false !== strpos( $learn_withdrawn['body'], 'Contact a program Administrator' ),
+	),
+	array( true, true, true, true, true )
+);
+```
+
+4. In the complete invented-example-name expectation, append
+   `'Sam Student'` and `'Ada Administrator'` after `'Example Hosting'`.
+
+Update `bin/test-emails-templates.php`, whose lists describe the complete
+Templates tab:
+
+1. Append `Other` to the expected area headings.
+2. Append
+   `'Learn connection withdrawn, to the student / Student / Shipped text / learn-connection-withdrawn'`
+   to the expected rows.
+3. Change both expected table and scrolling-box counts from `11` to `12`, and
+   update the check's words accordingly.
+4. Append `Other` to the names passed to `$area_box`.
+
+The registry-order checks in two feature suites count from the end of the full
+registry. Keep the asserted template IDs unchanged, but account for the new
+final Other template:
+
+- in `bin/test-student-interest.php`, change
+  `array_slice( array_keys( $templates ), -6, 2 )` to
+  `array_slice( array_keys( $templates ), -7, 2 )`;
+- in `bin/test-student-registration.php`, change
+  `array_slice( array_keys( $all ), -9, 3 )` to
+  `array_slice( array_keys( $all ), -10, 3 )`.
+
+These are expectation-only changes: the relative order of Student
+registrations, Student interests, Quiet students and Need help? does not change.
