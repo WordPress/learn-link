@@ -2,14 +2,14 @@
 
 - **Status:** ready for review. Every row of section 5 has a result. When the branches named under **Code reviewed** are merged, the line references are checked once more against `trunk`.
 - **Scope:** the Learn half (`learn/learn-progress-api/`) and the Dashboard half (`dashboard/`).
-- **Code reviewed:** `trunk` at `179cd87`, with the Phase 4 branches for #73, #74, #75 and #77 merged on top of it (December 5, 2026). Of the files cited here, only `learn/learn-progress-api/inc/authorize.php` differs from `179cd87`: its activation hook moved to the loader (#77).
+- **Code reviewed:** `trunk` at `20287f8`, with the Phase 4 branches for #73, #74, #75 and #77 merged on top of it. From `179cd87`, where the review started on December 5, 2026, to `20287f8` only documentation changed, and none of it is cited here. Of the files cited here, only `learn/learn-progress-api/inc/authorize.php` differs from `trunk`: its activation hook moved to the loader (#77). On the plugin side: WPCredits Program Manager 1.123.107 (#74, #76).
 - **Written by:** Wilberth Mora. **Test results from:** Rafael Marín (Learn and the client) and Pedro Navarro (Dashboard).
 
 **The property this review checks.** A token returns only the progress of the learner who approved it. No parameter, header or cookie changes whose progress is read. On the Dashboard, a student sees only their own results. Program Administrators see full results and a mentor sees a one-line summary, as the consent screen says (`learn/learn-progress-api/inc/authorize.php:286`).
 
 **Conclusion.** No route was found that returns another learner's data. On Learn, the learner is always the author of the grant that the token finds, and no parameter, header or cookie changes that; on the Dashboard, the student whose results are read comes from the signed-in account or, for a program Administrator or a mentor, from the plugin's own checks (section 2.2). All 21 SEC checks pass, and no secret appears in the history or in either site's log.
 
-References are written as `path:line`. The line named is where the check or the read happens.
+References are written as `path:line`. The line named is where the check or the read happens. A path marked "in the plugin" is from WPCredits Program Manager's root folder, outside this repository.
 
 ## 1. Threat model
 
@@ -125,7 +125,7 @@ While the `learn_enabled` switch is off, which is the default, the handlers are 
 #### The Student Report Card
 
 - **Authentication:** the plugin's page asks for a session.
-- **Authorization:** it happens in the plugin, outside this repository. `panel()` shows the student it receives (`dashboard/includes/modules/class-wpcpm-learn-progress.php:280`). That student comes from `WPCPM_Students_Dashboard::resolve_student()`, which reads `wpcpm_student_view` only when the viewer has the manage capability, and otherwise returns the viewer. Checked in version 1.123.98, where `panel()` has one caller, `WPCPM_Students_Dashboard::render_links()`.
+- **Authorization:** it happens in the plugin, outside this repository. `panel()` shows the student it receives (`dashboard/includes/modules/class-wpcpm-learn-progress.php:280`). That student comes from `WPCPM_Students_Dashboard::resolve_student()`, which reads `wpcpm_student_view` only when the viewer has the manage capability, and otherwise returns the viewer (`includes/modules/class-wpcpm-students-dashboard.php:363`, in the plugin). Checked in 1.123.107 with blocks #3 and #5 of `dashboard/INTEGRATION.md` applied: 1.123.107 has no Learn panel of its own, and block #5 adds the one call to `panel()`, in `WPCPM_Students_Dashboard::render_links()`.
 - **Inputs:** none of its own.
 - **Outputs:** the student's full results. The Connect button appears only for the owner (`dashboard/includes/modules/class-wpcpm-learn-progress-card.php:123`), and the withdrawal form only for a program Administrator (`dashboard/includes/modules/class-wpcpm-learn-progress-card.php:610`).
 - **Why it cannot return another learner's data:** the cache is read by that student's ID (`dashboard/includes/modules/class-wpcpm-learn-progress.php:288`). Only the owner's own visit can start a read from Learn (`dashboard/includes/modules/class-wpcpm-learn-progress.php:291`).
@@ -134,7 +134,7 @@ While the `learn_enabled` switch is off, which is the default, the handlers are 
 #### The Mentor Report Card
 
 - **Authentication:** the plugin's page asks for a session.
-- **Authorization:** in the plugin. `WPCPM_Mentors_Dashboard::resolve_mentor()` reads `wpcpm_mentor` only when the viewer has the manage capability, and otherwise returns the viewer when they are a mentor. The students are the ones in that mentor's own list, which the Airtable sync writes. Checked in version 1.123.98.
+- **Authorization:** in the plugin. `WPCPM_Mentors_Dashboard::resolve_mentor()` reads `wpcpm_mentor` only when the viewer has the manage capability, and otherwise returns the viewer when they are a mentor (`includes/modules/class-wpcpm-mentors-dashboard.php:788`, in the plugin). The students are the ones in that mentor's own list, which the Airtable sync writes. Checked in 1.123.107.
 - **Inputs:** none of its own.
 - **Outputs:** one line with a percentage and two lesson counts (`dashboard/includes/modules/class-wpcpm-learn-progress-mentor.php:68`), and whether the student is connected, for the search (`dashboard/includes/modules/class-wpcpm-learn-progress-mentor.php:92`). No grade, no lesson and no date.
 - **Why it cannot return another learner's data:** the cache is read by the ID of the student in that row (`dashboard/includes/modules/class-wpcpm-learn-progress-mentor.php:137`), and the line never calls Learn.
@@ -186,7 +186,7 @@ Section 6 of the technical guide, "Security checklist for the Learn half". The q
 
 **API6 Unrestricted Access to Sensitive Business Flows.** The sensitive flow is connecting an account. It needs a session on both sites, a nonce on both sites and the learner's own approval, and the page cannot be framed (`learn/learn-progress-api/inc/authorize.php:363`). A withdrawn student cannot connect again until an Administrator allows it (`dashboard/includes/modules/class-wpcpm-learn-progress.php:745`).
 
-**API7 Server Side Request Forgery.** Learn makes no request to an address it receives: the redirect address is only sent to the browser, and only when it is registered. The Dashboard calls one address, the `learn_base_url` setting (`dashboard/includes/modules/class-wpcpm-learn-client.php:397`), and never follows a redirect, so a token cannot be carried to another host (`dashboard/includes/modules/class-wpcpm-learn-client.php:603`). Known limit: whoever can edit the plugin's settings chooses that address. In version 1.123.98 the settings accept only HTTPS, or plain HTTP to `localhost` on a site marked as local.
+**API7 Server Side Request Forgery.** Learn makes no request to an address it receives: the redirect address is only sent to the browser, and only when it is registered. The Dashboard calls one address, the `learn_base_url` setting (`dashboard/includes/modules/class-wpcpm-learn-client.php:397`), and never follows a redirect, so a token cannot be carried to another host (`dashboard/includes/modules/class-wpcpm-learn-client.php:603`). Known limit: whoever can edit the plugin's settings chooses that address. 1.123.107 has no `learn_base_url` of its own: block #3 of `dashboard/INTEGRATION.md` adds it, and with that block applied the settings accept only HTTPS, or plain HTTP to `localhost` on a site marked as local.
 
 **API8 Security Misconfiguration.** The Dashboard half is off by default (`dashboard/includes/modules/class-wpcpm-learn-progress.php:66`). The Learn half has no client until one is registered (`learn/learn-progress-api/inc/clients.php:22`): without one, the consent screen answers 400, an exchange gets an error, and no new token can be issued. A malformed client is treated as no client (`learn/learn-progress-api/inc/clients.php:35`). Answers are not cacheable, and the consent page sends `X-Frame-Options` and `Referrer-Policy`.
 
@@ -230,13 +230,13 @@ Rafael's and Pedro's rows come from the labels in their branches, `add/75-learn-
 | SEC-18 | Secrets in the Dashboard log | Wilberth | By hand | Section 6 | Pass |
 | SEC-19 | Who may withdraw | Pedro | `test-learn-progress.php`; on Learn, `integration-connections.php` | `SEC-19 withdrawal checks the management capability first`; `SEC-19 a mentor gets a 403 from allow reconnect`; `SEC-19: a learner without edit_users is refused before anything else`; `SEC-19: a nonce for another grant`; `SEC-19: a grant of another user` | Pass |
 | SEC-20 | The switch is off | Pedro | `test-learn-progress.php`, `test-learn-progress-sync.php` | `SEC-20 disabled registers no handlers`; `SEC-20 schedule does nothing when disabled`; `SEC-20 run makes no HTTP call when disabled`; `SEC-20 lifecycle registers personal data eraser when disabled` | Pass. With the switch off, the privacy tools and the user deletion hook stay registered, so a student's data can still be exported and erased |
-| SEC-21 | `Cache-Control: no-store` | Rafael | `integration-me.php`, `integration-bearer.php` | `SEC-21 wrong X-WP-Nonce: 403 rest_cookie_invalid_nonce, and our filter adds no-store`; `SEC-21 wrong X-WP-Nonce over HTTP: 403 rest_cookie_invalid_nonce, and Cache-Control includes no-store`; every 401, 403 and 429 check in `integration-bearer.php` also asserts `no-store` | Pass |
+| SEC-21 | `Cache-Control: no-store` | Rafael | `integration-me.php`, `integration-bearer.php` | `SEC-21 wrong X-WP-Nonce: 403 rest_cookie_invalid_nonce, and our filter adds no-store`; `SEC-21 wrong X-WP-Nonce over HTTP: 403 rest_cookie_invalid_nonce, and Cache-Control includes no-store`; every learn-progress 401, 403 and 429 check in `integration-bearer.php` also asserts `no-store` | Pass |
 
 SEC-18 is manual by nature: it looks at the repository and at a site's log, not at the code's behavior.
 
 ## 6. Secret search over the history (SEC-18)
 
-The search covers every local and remote branch: 315 commits, of which 144 are merges. `git log -p` leaves out the changes of a merge, so `-m` adds them. It repeats lines, so the distinct values are what counts.
+The search covers every local and remote branch, and tags: 335 commits on December 7, 2026, of which 152 are merges. `git log -p` leaves out the changes of a merge, so `-m` adds them. It repeats lines, so the distinct values are what counts.
 
 ```sh
 L='git log --all -p -m --no-color'
@@ -249,18 +249,18 @@ $L | grep -aoE  '(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)' | sed -E
 $L | grep -aE '^[+-]' | grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | sort -u
 ```
 
-Result on December 5, 2026:
+Result on December 7, 2026:
 
 | Pattern | Matches | Explanation |
 |---|---|---|
-| Control (`pkce`) | 468 lines | The search reads the history |
-| A Bearer token of 43 characters, or a private key | 0 | |
-| `password:` or `password=` | 0 | |
+| Control (`pkce`) | 526 lines | The search reads the history |
+| A Bearer token of 43 characters, or a private key | 3 lines, all from this page | The `-----BEGIN` pattern in the commands above, and the sentence below the table |
+| `password:` or `password=` | Only this row | The history shows it twice, as an added line and as context |
 | Airtable, GitHub, AWS and Slack keys | 0 | |
 | Any string of 43 characters, the length of a token | 3 distinct values | `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM` and `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk` are the public example of RFC 7636, appendix B. `ABCdefGHIjklMNOpqrSTUvwxYZ_0123456789-abcde` is an invented value in the tests |
 | Email addresses in the changes | Only `example.test` addresses, and `git@github.com` | Invented data, and the address of a Git remote |
 
-Once this page is in the history, the second and third searches also match its own text: the `-----BEGIN` pattern and the `password` examples above. Those matches are expected.
+Once this page is in the history, the second and third searches also match its own text: the `-----BEGIN` pattern and the `password` examples above. Those matches are expected, and no match comes from anywhere else.
 
 **Logs.** On the Learn site, with `WP_DEBUG_LOG` on and the code named in the header, the suites `authorize`, `token`, `bearer`, `me` and `connections` ran on December 5 and all passed. They include a consent request and a code exchange over HTTP. The log held the control line written on purpose and four lines that WordPress writes for its automatic updates, and no token, code or `Bearer` header:
 
