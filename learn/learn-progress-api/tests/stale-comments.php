@@ -78,9 +78,15 @@ $latest = Sensei()->lesson_progress_repository->get( $lesson_id, $user_id );
 ck( 'Sensei reports the lesson complete', $latest && $latest->is_complete(), true );
 ck( 'the comments are outdated: no lesson status comment', empty( Sensei_Utils::user_lesson_status( $lesson_id, $user_id ) ), true );
 
-// 4. The reader must report the latest progress.
+// 4. Read the course, then clean up before any reader check, so the check can run again even
+// when the reader fails.
 $read = Reader\read_course( $user_id, $course_id );
-$row  = null;
+
+$tables->delete( $progress );
+ck( 'clean-up removed the tables row', $tables->get( $lesson_id, $user_id ), null );
+
+// 5. The reader must report the latest progress. A WP_Error is not an array, so every check fails.
+$row = null;
 foreach ( is_array( $read ) ? $read['lessons'] : array() as $lesson ) {
 	if ( (int) $lesson['lesson_id'] === $lesson_id ) {
 		$row = $lesson;
@@ -89,10 +95,6 @@ foreach ( is_array( $read ) ? $read['lessons'] : array() as $lesson ) {
 ck( 'the reader lists the lesson', null !== $row, true );
 ck( 'the reader reports the lesson complete', $row['status'] ?? null, 'complete' );
 ck( 'the reader gives the completion date', null !== ( $row['completed_at'] ?? null ), true );
-ck( 'the reader reports the course in progress', $read['status'] ?? null, 'in-progress' );
-
-// 5. Clean up, so the check can run again.
-$tables->delete( $progress );
-ck( 'clean-up removed the tables row', $tables->get( $lesson_id, $user_id ), null );
+ck( 'the reader reports the course in progress', is_array( $read ) ? ( $read['status'] ?? null ) : null, 'in-progress' );
 
 test_summary();
