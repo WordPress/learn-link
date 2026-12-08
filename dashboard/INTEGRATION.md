@@ -1136,11 +1136,6 @@ The resulting additions are:
 '15-student-learn-progress',
 ```
 
-The section references `docs/images/learnlink-student-01.png`. Use a staging
-capture with invented student data; its alternative text must end with "Names
-shown are examples." The builder may render the image without a media-library
-ID until the published attachment ID is known.
-
 Then run `php bin/build-docs.php`. The generated Student and Mentor guides must
 contain the new section once each, and `bin/check-standards.sh` must remain
 green.

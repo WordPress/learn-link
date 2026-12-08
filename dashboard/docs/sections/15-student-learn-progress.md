@@ -1,11 +1,8 @@
 ## Your progress on Learn
 
-{{image:learnlink-student-01|The Learn progress panel shows the track course, percentage, lessons and latest update. Names shown are examples.}}
-
-When the program has Learn Link switched on, **Your progress on Learn** is the last block inside
-**My course** on your Student Report Card. It brings your Learn WordPress course progress into the
-same page as the rest of your program record. If your track has no course, the block may appear with
-**My hours** instead.
+When the program has Learn Link switched on and your track has a course, **Your progress on Learn**
+is the last block inside **My course** on your Student Report Card. It brings your Learn WordPress
+course progress into the same page as the rest of your program record.
 
 ### Connect your Learn account
 
@@ -15,13 +12,14 @@ approve only if it is yours and matches the account on your Student Report Card.
 
 The consent screen tells you exactly what is shared: course progress, lesson status and quiz grades
 for the named courses, and nothing else. The WordPress Credits program receives it for the length of
-your time in the program. You and program Administrators can see the full results on the Dashboard.
+your time in the program. You and Administrators can see the full results on the Dashboard.
 Your mentor, if you have one, sees only one summary line, such as "Learn: 40% of the track course, 3
 of 8 lessons." Other students and mentors cannot see your results.
 
 After you approve, Learn returns you to your card. If you signed in on Learn with a different
 WordPress.org account, the connection is refused and the page tells you which account to use. You
-can review the grant later under **Your connections** on your Learn profile.
+can review the grant later on Learn's **Your connections** page at
+`https://learn.wordpress.org/learn-link/authorize/?view=connections`.
 
 ### What the panel can say
 
@@ -35,7 +33,7 @@ The panel keeps these situations separate so a missing result is never mistaken 
   results that Learn supplied.
 - **Complete.** The panel says when the course was completed and keeps the course details available.
 - **Connection withdrawn.** The panel names the withdrawal date when it is available and shows no
-  old percentage. Contact a program Administrator if you think it is a mistake.
+  old percentage. Contact an Administrator if you think it is a mistake.
 - **Learn did not answer.** With an older saved result, the panel keeps that result and tells you when
   it was last read. Without one, it asks you to try again in a few minutes and shows no percentage.
 
@@ -48,9 +46,9 @@ and an Administrator's view use the saved result only, so opening their pages ne
 
 ### If an Administrator withdraws the connection
 
-Only a program Administrator can withdraw a Learn connection, and they must give a reason. The
+Only an Administrator can withdraw a Learn connection, and they must give a reason. The
 Dashboard stops using the connection immediately and emails you the Administrator's name and reason.
-You cannot reconnect it yourself while it is withdrawn. Contact a program Administrator, who can
+You cannot reconnect it yourself while it is withdrawn. Contact an Administrator, who can
 press **Allow reconnecting** on your card; after that, you can use **Connect your Learn account** and
 approve the connection on Learn again.
 
