@@ -129,6 +129,9 @@ php bin/test-mail-templates.php
 php bin/test-roles.php
 ```
 
+`test-student-modules.php` reports 108 checks when `node` is on `PATH`, and 99 when it is not. Both
+counts are expected: its nine JavaScript checks are skipped when Node.js is unavailable.
+
 Finally run the plugin's complete litter gate from the plugin root:
 
 ```powershell
@@ -142,20 +145,22 @@ of Learn Link.
 
 ### Last verified Dashboard run
 
-- **Date:** 2026-12-03
-- **Learn Link base:** `179cd87` plus the Phase 4 Dashboard suite labels and mentor-line cases
+- **Date:** 2026-12-06
+- **Learn Link base:** `93b1fc1` (`add/74-dashboard-suites`, including #79)
 - **WPCredits Program Manager:** 1.123.107 (`9d7cb8d`), with the integration blocks applied
 - **PHP:** 8.4.27 (WordPress Studio CLI)
 - **Dashboard result:** `ALL PASS` in all 5 suites, 726 checks
-- **Cleanup result:** 232 scripts were launched from `bin/`; no new entry remained in the system
-  temporary directory
+- **Cleanup result:** a POSIX run on macOS launched 232 scripts from `bin/`; no new entry remained
+  in the system temporary directory
 
 Of the ten focused plugin suites, nine passed and `test-settings.php` failed. The complete plugin
-battery also found failures in `test-emails-templates.php`, `test-settings-choices.php`,
-`test-sponsor-badge.php`, `test-student-interest.php`, `test-student-registration.php`,
-`test-admin-menu.php`, `test-build-docs.php` and `test-institution-panel.php`. Each named failure
-passes on clean 1.123.107 and appears only after the Learn Link integration blocks are applied. The
-integration blocks must be corrected before the combined plugin battery can be recorded as green.
+battery also found failures in `test-emails-templates.php`, `test-sponsor-badge.php`,
+`test-student-interest.php`, `test-student-registration.php`, `test-admin-menu.php`,
+`test-build-docs.php`, `test-institution-panel.php`, `test-progress-bars.php` and
+`test-mail-templates.php`. Together with `test-settings.php`, those are the ten failures that do not
+occur on plain 1.123.107. `test-settings-choices.php` passes once block #4's environment stub is
+applied. The remaining integration blocks must be corrected before the combined plugin battery can
+be recorded as green.
 
 ## Test case IDs
 
