@@ -658,7 +658,7 @@ wpcpm_learn_check( 'disabled prints nothing', $wpcpm_learn_disabled_output, '' )
 wpcpm_learn_check( 'SEC-20 disabled registers no handlers', $GLOBALS['wpcpm_learn_test_actions'], array() );
 wpcpm_learn_check( 'disabled registers no Learn API filter', $GLOBALS['wpcpm_learn_test_filters'], array() );
 wpcpm_learn_check( 'disabled leaves the public Learn API unchanged', WPCPM_Learn_Progress::learn_api_base( WPCPM_Learn::API ), WPCPM_Learn::API );
-wpcpm_learn_check( 'disabled does not start sync', $GLOBALS['wpcpm_learn_sync_calls'], 0 );
+wpcpm_learn_check( 'SEC-20 disabled does not start sync', $GLOBALS['wpcpm_learn_sync_calls'], 0 );
 
 $GLOBALS['wpcpm_learn_test_settings'] = array(
 	'learn_enabled'     => true,
@@ -1119,7 +1119,7 @@ $wpcpm_learn_withdraw_meta = array(
 $wpcpm_learn_withdraw_mentor = wpcpm_learn_withdraw_attempt( false, true, 71, true, 'Program decision.', $wpcpm_learn_withdraw_meta );
 wpcpm_learn_check( 'SEC-19 withdrawal checks the management capability first', $wpcpm_learn_withdraw_mentor['events'], array( 'capability' ) );
 wpcpm_learn_check( 'a mentor withdrawal never checks a nonce', $wpcpm_learn_withdraw_mentor['nonce'], '' );
-wpcpm_learn_check( 'a mentor withdrawal changes no student data', $wpcpm_learn_withdraw_mentor['meta'], $wpcpm_learn_withdraw_meta );
+wpcpm_learn_check( 'SEC-19 a mentor withdrawal changes no student data', $wpcpm_learn_withdraw_mentor['meta'], $wpcpm_learn_withdraw_meta );
 
 $wpcpm_learn_withdraw_no_nonce = wpcpm_learn_withdraw_attempt( true, false, 72, true, 'Program decision.', $wpcpm_learn_withdraw_meta );
 wpcpm_learn_check( 'withdrawal checks capability before its nonce', $wpcpm_learn_withdraw_no_nonce['events'], array( 'capability', 'nonce' ) );
