@@ -511,9 +511,9 @@ WPCPM_Settings::patch( array( 'learn_cache_hours' => 18 ) );
 ck( 'a partial patch also preserves the off state', WPCPM_Settings::get_value( 'learn_enabled' ), false );
 
 WPCPM_Settings::patch( array( 'learn_cache_hours' => 0 ) );
-ck( 'Learn cache hours have a lower bound', WPCPM_Settings::get_value( 'learn_cache_hours' ), 1 );
+ck( 'U-D15 Learn cache hours have a lower bound', WPCPM_Settings::get_value( 'learn_cache_hours' ), 1 );
 WPCPM_Settings::patch( array( 'learn_cache_hours' => 999 ) );
-ck( 'Learn cache hours have an upper bound', WPCPM_Settings::get_value( 'learn_cache_hours' ), 48 );
+ck( 'U-D15 Learn cache hours have an upper bound', WPCPM_Settings::get_value( 'learn_cache_hours' ), 48 );
 WPCPM_Settings::patch( array( 'learn_client_id' => 'WP Credits!' ) );
 ck( 'Learn client ID is sanitized as a key', WPCPM_Settings::get_value( 'learn_client_id' ), 'wpcredits' );
 
