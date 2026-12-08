@@ -88,17 +88,17 @@ Pedro, #74.
 | U-L01 | `progress_percent( 1, 8 )` rounds to `13` | `learn/learn-progress-api/tests/test-reader-pure.php` |
 | U-L02 | `progress_percent( 23, 40 )` rounds to `58` | `learn/learn-progress-api/tests/test-reader-pure.php` |
 | U-L03 | `progress_percent( 0, 0 )` returns `0` without dividing by zero | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L04 | `progress_percent()` handles `8/8` (`100`), `0/8` (`0`), and `4/8` (`50`) | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L05 | `map_lesson()` maps raw `''` with a quiz to `not-started` / `not-taken` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L06 | `map_lesson()` maps raw `''` without a quiz to `not-started` / `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L07 | `map_lesson()` maps raw `in-progress` to `in-progress` / `not-taken` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L08 | `map_lesson()` maps raw `ungraded` to `ungraded` / `ungraded` with `grade_percent` `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L09 | `map_lesson()` maps raw `graded` without passmark to `complete` / `graded` and `passmark_percent` `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L10 | `map_lesson()` maps raw `passed` with passmark to `complete` / `passed` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L11 | `map_lesson()` maps raw `failed` with pass required to `in-progress`, `completed_at` `null` / `failed` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L12 | `map_lesson()` maps raw `failed` without pass required to `complete` / `graded` | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L13 | `map_lesson()` returns `WP_Error` on an unknown raw lesson status | `learn/learn-progress-api/tests/test-reader-pure.php` |
-| U-L14 | `map_lesson()` rounds a fractional quiz grade (`85.5` -> `86`) | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L04 | `progress_percent( 8, 8 )` = `100` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L05 | `map_lesson()` with raw `''` (no record) maps to lesson `not-started` and quiz `not-taken` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L06 | `map_lesson()` with raw `in-progress` maps to lesson `in-progress` and quiz `not-taken` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L07 | `map_lesson()` with raw `ungraded` maps to lesson `ungraded`, quiz `ungraded`, and `grade_percent` `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L08 | `map_lesson()` with raw `failed` and `pass_required=true` maps to lesson `in-progress`, `completed_at` `null`, quiz `failed`, and `passmark_percent` set | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L09 | `map_lesson()` with raw `failed` and `pass_required=false` maps to lesson `complete`, quiz `graded`, and `passmark_percent` `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L10 | `map_lesson()` with raw `passed` and `pass_required=true` maps to lesson `complete`, quiz `passed`, and `passmark_percent` set | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L11 | `map_lesson()` with raw `passed` and `pass_required=false` maps to lesson `complete` and quiz `graded` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L12 | `map_lesson()` with raw `graded` maps to lesson `complete` and quiz `graded` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L13 | `map_lesson()` with raw `complete` without quiz maps to lesson `complete` and quiz `null` | `learn/learn-progress-api/tests/test-reader-pure.php` |
+| U-L14 | `map_lesson()` with unknown raw status returns `WP_Error` (`learn_progress_unknown_status`) | `learn/learn-progress-api/tests/test-reader-pure.php` |
 | U-L15 | `Dates\from_gmt()` converts MySQL GMT datetime to RFC 3339 UTC (`Z`) | `learn/learn-progress-api/tests/test-dates.php` |
 | U-L16 | `Dates\from_local()` converts a site-local datetime (Costa Rica UTC-6) to RFC 3339 UTC | `learn/learn-progress-api/tests/test-dates.php` |
 | U-L17 | `Dates\from_local()` handles Daylight Saving Time transitions in `America/New_York` | `learn/learn-progress-api/tests/test-dates.php` |
