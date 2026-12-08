@@ -51,6 +51,19 @@ add_filter(
 );
 ```
 
+## Rules for this half
+
+The detail is in section 6 of the technical guide. In short:
+
+- Read Sensei through its public functions. Never read its comment store or its custom tables directly. The only classes marked `@internal` the reader may use are `Sensei()->quiz_submission_repository` and `Sensei()->course_progress_repository`, only their `get()`, and only in `inc/reader.php` (see [decision record 006](../docs/decisions/006-sensei-public-functions.md)).
+- Never call a function that writes from a read-only endpoint, for example `Sensei()->modules->get_user_module_progress()`, which saves user meta.
+- Authenticate the token inside each learn-progress route's permission callback. Never use the `determine_current_user` filter for it, or the token would work on every other route of Learn too.
+- Store only a hash of each token, and compare with `hash_equals()`.
+- The redirect address must match a registered one exactly; `authorize.php` checks `state` format and returns it unchanged (the Dashboard makes `state` single use, see [decision record 002](../docs/decisions/002-code-exchange-pkce.md)); PKCE accepts `S256` only; codes last 10 minutes and work once.
+- Rate-limit reads per token, and answer `429` with `Retry-After`. Every response carries `Cache-Control: no-store`. Logs never contain tokens or codes.
+- Offer the WordPress privacy tools: export and erase a learner's grants.
+- Keep the code PHP 7.4 compatible.
+
 ## Local Studio setup and testing
 
 On a fresh computer, prepare the local Learn site before running the integration suites:
