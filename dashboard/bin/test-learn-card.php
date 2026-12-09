@@ -506,7 +506,7 @@ $wpcpm_card_nothing_started_missing = WPCPM_Learn_Progress_Card::render(
 		'expected_courses' => array( 297853, 123456 ),
 	)
 );
-wpcpm_card_check( 'nothing started keeps an omitted override course title', false !== strpos( $wpcpm_card_nothing_started_missing, '<h5>Foundation course</h5>' ), true );
+wpcpm_card_check( 'nothing started keeps an omitted override course title', false !== strpos( $wpcpm_card_nothing_started_missing, '<h5 id="wpcpm-learn-course-123456">Foundation course</h5>' ), true );
 wpcpm_card_check( 'nothing started explains an omitted override course', false !== strpos( $wpcpm_card_nothing_started_missing, 'This course is not part of your track on Learn.' ), true );
 
 $wpcpm_card_nothing_started_dateless = WPCPM_Learn_Progress_Card::render( 'nothing_started', array(), array(), array() );
@@ -702,7 +702,7 @@ $wpcpm_card_missing_override = WPCPM_Learn_Progress_Card::render(
 		'expected_courses' => array( 297853, 123456 ),
 	)
 );
-wpcpm_card_check( 'an omitted override course keeps its title', false !== strpos( $wpcpm_card_missing_override, '<h5>Foundation course</h5>' ), true );
+wpcpm_card_check( 'an omitted override course keeps its title', false !== strpos( $wpcpm_card_missing_override, '<h5 id="wpcpm-learn-course-123456">Foundation course</h5>' ), true );
 wpcpm_card_check( 'an omitted override course explains why it is absent', false !== strpos( $wpcpm_card_missing_override, 'This course is not part of your track on Learn.' ), true );
 
 $wpcpm_card_never_enrolled_data = array(
@@ -986,7 +986,7 @@ $GLOBALS['wpcpm_card_resolve_calls']                                = array();
 $wpcpm_card_nothing_started_panel                                   = WPCPM_Learn_Progress::panel( $wpcpm_card_student );
 
 wpcpm_card_check( 'nothing-started panel explains an omitted override course', false !== strpos( $wpcpm_card_nothing_started_panel, 'This course is not part of your track on Learn.' ), true );
-wpcpm_card_check( 'nothing-started panel resolves the omitted override course title', false !== strpos( $wpcpm_card_nothing_started_panel, '<h5>Foundation course</h5>' ), true );
+wpcpm_card_check( 'nothing-started panel resolves the omitted override course title', false !== strpos( $wpcpm_card_nothing_started_panel, '<h5 id="wpcpm-learn-course-123456">Foundation course</h5>' ), true );
 wpcpm_card_check( 'nothing-started panel reads structure only for a returned course', $GLOBALS['wpcpm_card_structure_calls'], array( 297853 ) );
 wpcpm_card_check(
 	'nothing-started panel resolves returned and omitted course titles',

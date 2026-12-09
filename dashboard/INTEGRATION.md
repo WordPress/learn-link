@@ -55,7 +55,7 @@ them in the pull request for #76 before this list is used for the next build.
 | #3 | `includes/class-wpcpm-settings.php`, `bin/test-settings.php` | Add the five Learn Link keys to `defaults()`, the `advanced` scope and `write()`, validate each value, and refuse invalid course IDs or URLs through the settings writer's native field-refusal path. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1; edited since in #80 |
 | #4 | `includes/class-wpcpm-settings-screen.php`, `docs/sections/31-admin-settings.md`, `bin/test-settings.php`, `bin/test-settings-choices.php` | Add the Learn Link section and its five settings controls, document it, and update every complete settings-screen expectation. | Pedro | P1.1 | in the staging build 1.123.52-learnlink.1; edited since in #80 |
 | #5 | `includes/modules/class-wpcpm-students-dashboard.php`, `render_links()`, `bin/test-progress-bars.php` | Render `WPCPM_Learn_Progress::panel( $student )` below the course button and hours inside the My course section, and count its native progress bar. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1; edited since in #80 |
-| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `includes/modules/class-wpcpm-learn-progress-card.php`, `assets/css/learn.css`, `bin/test-institution-panel.php` | Register and enqueue the Learn stylesheet, and make each sideways-scrolling course box positioned, keyboard reachable and named. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1; edited since in #80 |
+| #6 | `includes/modules/class-wpcpm-students-dashboard.php`, `includes/modules/class-wpcpm-learn-progress-card.php`, `assets/css/learn.css`, `bin/test-institution-panel.php`, `bin/test-learn-card.php` | Register and enqueue the Learn stylesheet, and make each sideways-scrolling course box positioned, keyboard reachable and named. | Pedro | P1.3 | in the staging build 1.123.52-learnlink.1; edited since in #80 |
 | #7 | `wpcredits-program-manager.php`, `wpcpm_deactivate()`, `bin/test-sponsor-badge.php` | Clear the nightly warmer cron event and active run lock beside the existing deactivators, and keep the isolated badge suite loadable. | Rafael | R3.1 / issue #47 | not in the plugin yet |
 | #8 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::render_mentee()` | Add a "Learn" row to `$fields`, right after the Hours row, with `WPCPM_Learn_Progress_Mentor::line()` as its value, while Learn Link is enabled. | Wilberth | W3.1 / issue #48 | not in the plugin yet |
 | #9 | `includes/modules/class-wpcpm-mentors-dashboard.php`, `WPCPM_Mentors_Dashboard::triage_data()` | While Learn Link is enabled, give each student a `learn` facet (`connected`, `not_connected` or `withdrawn`), add "learn: not connected" or "learn: connection withdrawn" to that student's `search`, and add the label `learnFilter` to `i18n`. `assets/js/triage.js` does not change: the search is the filter. | Wilberth | W3.2 / issue #48 | not in the plugin yet |
@@ -417,6 +417,82 @@ must change too:
    its refusal sentence, `saved-except` is queued and the ordinary `settings`
    success notice is not queued.
 
+In the existing Advanced drawing probe, tick both switches. Without the Learn
+switch in this input, `learn_enabled` stays at its default and the check that
+requires every drawn value to differ from its default fails:
+
+```php
+$stored = WPCPM_Settings::save(
+	array_intersect_key(
+		array_merge(
+			$probe,
+			array(
+				'institutions_on_site' => '1',
+				'learn_enabled'        => '1',
+			)
+		),
+		array_flip( $advanced )
+	),
+	'advanced'
+);
+```
+
+In the following `press_tab( 'advanced', ... )` input, append values that
+exercise every Learn rule:
+
+```php
+'learn_enabled'     => '1',
+'learn_base_url'    => 'https://learn.example.test/',
+'learn_client_id'   => 'Dashboard Test!',
+'learn_courses'     => '301001,297853,301001',
+'learn_cache_hours' => '999',
+```
+
+Append their sanitized results to that check's complete expected settings
+array, after `invite_retention_days`:
+
+```php
+'learn_enabled'     => true,
+'learn_base_url'    => 'https://learn.example.test',
+'learn_client_id'   => 'dashboardtest',
+'learn_courses'     => '301001,297853',
+'learn_cache_hours' => 48,
+```
+
+Finally, add the promised field-refusal test. It uses another signed-in test
+account because `WPCPM_Flash::take()` memoizes by request:
+
+```php
+$learn_url_user       = $GLOBALS['signed_in'];
+$GLOBALS['signed_in'] = 72;
+$learn_url_saved      = 'https://learn.example.test';
+$learn_url_typed      = 'http://learn.example.test/plain/';
+$learn_url_said       = 'Enter an HTTPS base URL without credentials, a query string or a fragment. HTTP is allowed only for localhost in a local environment. The URL saved before was kept.';
+
+store_settings( array_merge( $defaults, array( 'learn_base_url' => $learn_url_saved ) ) );
+press_tab( 'advanced', array( 'learn_base_url' => $learn_url_typed ) );
+
+$learn_url_refused = WPCPM_Settings::last_refused();
+$learn_url_outcome = $GLOBALS['umeta'][72][ WPCPM_Flash::META ]['settings'] ?? null;
+$learn_url_tab     = next_request( static function () { return draw_settings( 'advanced' ); } );
+
+ck( 'an invalid Learn URL keeps the saved URL, draws the refused typing as invalid with its sentence, and queues only saved-except',
+	array(
+		WPCPM_Settings::get()['learn_base_url'],
+		$learn_url_refused,
+		false !== strpos( $learn_url_tab, 'name="learn_base_url" value="' . $learn_url_typed . '"' ),
+		false !== strpos( $learn_url_tab, 'aria-invalid="true" aria-describedby="wpcpm-learn_base_url-problem"' ),
+		false !== strpos( $learn_url_tab, 'id="wpcpm-learn_base_url-problem">' . $learn_url_said . '</p>' ),
+		$learn_url_outcome,
+		false === strpos( $learn_url_tab, 'Advanced settings saved.' ),
+	),
+	array( $learn_url_saved, array( 'learn_base_url' => $learn_url_said ), true, true, true, 'saved-except', true )
+);
+
+$GLOBALS['signed_in'] = $learn_url_user;
+store_settings( $defaults );
+```
+
 `bin/test-settings-choices.php` also loads and saves the settings. If it does
 not already define the environment helper, add the same configurable stub used
 by the settings suite:
@@ -723,6 +799,17 @@ label from six to seven, and change the exact count from `6` to `7`. Keep the
 existing checks that all seven bars have `max="100"`, a value and an accessible
 name.
 
+That suite reads source with a regular expression. Keep the card's rendered
+markup unchanged, but write its opening tag from one PHP string so the regex
+does not stop at the first `?>` inside an attribute:
+
+```php
+echo '<progress class="wpcpm-learn__bar" aria-labelledby="' . esc_attr( $heading_id ) . '" max="100" value="' . esc_attr( $percent ) . '">';
+/* translators: %d: Course completion percentage. */
+echo esc_html( sprintf( __( '%1$d%% of the course', 'wpcredits-program-manager' ), $percent ) );
+?></progress>
+```
+
 ### Block #6: Learn progress stylesheet
 
 In 1.123.107 `register()` still registers `student.css` and `render()` still
@@ -761,24 +848,42 @@ absolutely positioned descendants stay inside it:
 }
 ```
 
-In `WPCPM_Learn_Progress_Card::courses()`, make every printed course box a
-keyboard tab stop and a named region. The ordinary course already has
-`$heading_id`; use it on both the section and heading:
+In `WPCPM_Learn_Progress_Card::render_progress()` and
+`WPCPM_Learn_Progress_Card::render_missing_courses()`, make every printed
+course box a keyboard tab stop and a named region. The ordinary course already
+has `$heading_id`; use it on both the section and heading:
 
 ```php
 <section class="wpcpm-learn__course" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
 	<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( $title ); ?></h5>
 ```
 
-For each expected-but-missing course, build the same heading ID before the
-markup and use it on the section and heading too:
+For each expected-but-missing course, resolve its title once and build the same
+heading ID before the markup. Use the heading as the region's accessible name:
 
 ```php
-$heading_id = 'wpcpm-learn-course-' . absint( $course_id );
+$title      = self::course_title( $ctx, $course_id );
+$heading_id = 'wpcpm-learn-course-' . $course_id;
 ?>
 <section class="wpcpm-learn__course wpcpm-learn__course--missing" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
-	<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( self::course_title( $ctx, $course_id ) ); ?></h5>
+	<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( $title ); ?></h5>
 ```
+
+The missing-course heading now has an `id`, so update the three complete title
+matches in `bin/test-learn-card.php` (the checks for nothing started, an omitted
+override and the panel's omitted override) from
+`<h5>Foundation course</h5>` to:
+
+```php
+<h5 id="wpcpm-learn-course-123456">Foundation course</h5>
+```
+
+Make these same card and stylesheet edits in
+`dashboard/includes/modules/class-wpcpm-learn-progress-card.php` and
+`dashboard/assets/css/learn.css`, and make the same three expectation edits in
+`dashboard/bin/test-learn-card.php`. Those are the source files copied into the
+plugin; keeping only the post-copy integration edits would leave the repository
+and integrated plugin different.
 
 These changes make `bin/test-institution-panel.php` include the Learn course
 box in its list of sideways scroll containers, find it positioned, and find
@@ -1071,8 +1176,8 @@ Create `includes/mail/templates/other.php` with the
 `learn-connection-withdrawn` template. Its shipped subject must be exactly
 `Your Learn connection was withdrawn`. Its body uses the required
 `{student_name}`, `{administrator_name}` and `{reason}` placeholders, and says
-that the student cannot reconnect alone and must contact a program
-Administrator, who can allow it again:
+that the student cannot reconnect alone and must contact an Administrator, who
+can allow it again:
 
 ```php
 <?php
@@ -1104,7 +1209,7 @@ return array(
 					'{administrator_name}'
 				),
 				__( 'Reason:', 'wpcredits-program-manager' ) . "\n{reason}",
-				__( 'You cannot reconnect your Learn account yourself. Contact a program Administrator, who can allow it again.', 'wpcredits-program-manager' ),
+				__( 'You cannot reconnect your Learn account yourself. Contact an Administrator, who can allow it again.', 'wpcredits-program-manager' ),
 			)
 		) . "\n",
 		'placeholders' => array(
@@ -1168,7 +1273,7 @@ ck(
 		false !== strpos( $learn_withdrawn['body'], 'The student left the program.' ),
 		false === strpos( $learn_withdrawn['body'], '<b>' ),
 		false !== strpos( $learn_withdrawn['body'], 'You cannot reconnect your Learn account yourself.' ),
-		false !== strpos( $learn_withdrawn['body'], 'Contact a program Administrator' ),
+		false !== strpos( $learn_withdrawn['body'], 'Contact an Administrator' ),
 	),
 	array( true, true, true, true, true )
 );

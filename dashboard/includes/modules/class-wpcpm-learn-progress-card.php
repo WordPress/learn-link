@@ -265,7 +265,7 @@ class WPCPM_Learn_Progress_Card {
 			$title            = self::course_title( $ctx, $course_id );
 			$heading_id       = 'wpcpm-learn-course-' . absint( $course_id );
 			?>
-			<section class="wpcpm-learn__course">
+			<section class="wpcpm-learn__course" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
 				<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( $title ); ?></h5>
 				<?php if ( array_key_exists( 'enrolled_at', $course ) && null === $course['enrolled_at'] ) : ?>
 					<p><?php echo esc_html__( 'You haven\'t enrolled in this course yet.', 'wpcredits-program-manager' ); ?></p>
@@ -274,7 +274,11 @@ class WPCPM_Learn_Progress_Card {
 					continue;
 				endif;
 				?>
-				<progress class="wpcpm-learn__bar" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>" max="100" value="<?php echo esc_attr( $percent ); ?>"><?php /* translators: %d: Course completion percentage. */ echo esc_html( sprintf( __( '%1$d%% of the course', 'wpcredits-program-manager' ), $percent ) ); ?></progress>
+				<?php
+				echo '<progress class="wpcpm-learn__bar" aria-labelledby="' . esc_attr( $heading_id ) . '" max="100" value="' . esc_attr( $percent ) . '">';
+				/* translators: %d: Course completion percentage. */
+				echo esc_html( sprintf( __( '%1$d%% of the course', 'wpcredits-program-manager' ), $percent ) );
+				?></progress>
 				<p class="wpcpm-learn__percent"><?php /* translators: %d: Course completion percentage. */ echo esc_html( sprintf( __( '%1$d%%', 'wpcredits-program-manager' ), $percent ) ); ?></p>
 				<p><?php echo esc_html( self::lesson_count( $done, count( $lessons ) ) ); ?></p>
 				<?php
@@ -406,9 +410,11 @@ class WPCPM_Learn_Progress_Card {
 			$course_id = absint( $course_id );
 
 			if ( 0 < $course_id && ! isset( $courses[ $course_id ] ) ) {
+				$title      = self::course_title( $ctx, $course_id );
+				$heading_id = 'wpcpm-learn-course-' . $course_id;
 				?>
-				<section class="wpcpm-learn__course wpcpm-learn__course--missing">
-					<h5><?php echo esc_html( self::course_title( $ctx, $course_id ) ); ?></h5>
+				<section class="wpcpm-learn__course wpcpm-learn__course--missing" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+					<h5 id="<?php echo esc_attr( $heading_id ); ?>"><?php echo esc_html( $title ); ?></h5>
 					<p><?php echo esc_html__( 'This course is not part of your track on Learn.', 'wpcredits-program-manager' ); ?></p>
 				</section>
 				<?php
