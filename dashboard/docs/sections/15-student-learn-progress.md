@@ -1,5 +1,7 @@
 ## Your progress on Learn
 
+{{image:learnlink-student-01|The Learn progress panel shows the track course, percentage, lessons and latest update. Names shown are examples.}}
+
 When the program has Learn Link switched on and your track has a course, **Your progress on Learn**
 is the last block inside **My course** on your Student Report Card. It brings your Learn WordPress
 course progress into the same page as the rest of your program record.
