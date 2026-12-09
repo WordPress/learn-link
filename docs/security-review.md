@@ -205,9 +205,9 @@ Rafael's and Pedro's rows come from the labels in their branches, `add/75-learn-
 
 | ID | What it checks | Owner | Suite | Check label | Result |
 |---|---|---|---|---|---|
-| SEC-01 | No token | Rafael | `integration-bearer.php` | `SEC-01/02/03 missing Authorization header: 401 learn_progress_invalid_token and no-store`, and the same for `Basic header` | Pass |
-| SEC-02 | An unknown token | Rafael | `integration-bearer.php` | `SEC-01/02/03 unknown 43-character token: 401 learn_progress_invalid_token and no-store` | Pass |
-| SEC-03 | A malformed token | Rafael | `integration-bearer.php` | `SEC-01/02/03 short Bearer token: 401 learn_progress_invalid_token and no-store`, and the same for `extra spaces in Bearer header` and `42-character Bearer token` | Pass |
+| SEC-01 | No token | Rafael | `integration-bearer.php` | `SEC-01 missing Authorization header: 401 learn_progress_invalid_token and no-store` | Pass |
+| SEC-02 | An unknown token | Rafael | `integration-bearer.php` | `SEC-02 unknown 43-character token: 401 learn_progress_invalid_token and no-store` | Pass |
+| SEC-03 | A malformed token | Rafael | `integration-bearer.php` | `SEC-03 Basic header`, `SEC-03 short Bearer token`, `SEC-03 42-character Bearer token`, `SEC-03 extra spaces in Bearer header: 401 learn_progress_invalid_token and no-store` | Pass |
 | SEC-04 | A deleted token | Rafael | `integration-bearer.php` | `SEC-04 a read after DELETE /token answers 401 learn_progress_invalid_token`; `SEC-04 a repeated DELETE /token answers 401 learn_progress_invalid_token`; `SEC-04 DELETE /token answers 204 even when the hourly read limit is exhausted` | Pass |
 | SEC-05 | A grant withdrawn on Learn | Rafael | `integration-bearer.php`, `integration-connections.php` | `SEC-05 a revoked grant answers 403 learn_progress_revoked with no-store`; `SEC-05: an administrator withdraws the grant`; `SEC-05: GET /me with the old token answers 403 learn_progress_revoked` | Pass |
 | SEC-06 | Another learner's data (BOLA) | Rafael | `integration-bearer.php`, `integration-me.php`, `integration-connections.php` | `SEC-06 token for learner 07 with ?user_id, ?user, ?author, and X-User for learner 08 still returns learner 07`; `SEC-06 learner 07 asking for learner 08's data gets their own`; `SEC-06: it never lists another learner's grant` | Pass |
