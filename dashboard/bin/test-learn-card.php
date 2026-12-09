@@ -785,10 +785,10 @@ $wpcpm_card_identity_context = array(
 $wpcpm_card_identity_notice = WPCPM_Learn_Progress_Card::render( 'not_connected', array(), array(), $wpcpm_card_identity_context );
 wpcpm_card_check( 'the identity notice uses a status region', false !== strpos( $wpcpm_card_identity_notice, 'wpcpm-learn__identity-notice" role="status"' ), true );
 wpcpm_card_check( 'the identity notice names both accounts', false !== strpos( $wpcpm_card_identity_notice, '@&lt;script&gt;alert(1)&lt;/script&gt;new-name' ) && false !== strpos( $wpcpm_card_identity_notice, '@&lt;img src=x onerror=alert(1)&gt;verified-name' ), true );
-wpcpm_card_check( 'identity notice values are never executable markup', false === strpos( $wpcpm_card_identity_notice, '<script' ) && false === strpos( $wpcpm_card_identity_notice, '<img' ), true );
+wpcpm_card_check( 'SEC-13 identity notice values are never executable markup', false === strpos( $wpcpm_card_identity_notice, '<script' ) && false === strpos( $wpcpm_card_identity_notice, '<img' ), true );
 $wpcpm_card_identity_context['can_manage'] = false;
 $wpcpm_card_student_identity_notice = WPCPM_Learn_Progress_Card::render( 'not_connected', array(), array(), $wpcpm_card_identity_context );
-wpcpm_card_check( 'a student never sees the identity notice', false === strpos( $wpcpm_card_student_identity_notice, 'no longer matches the Learn account' ), true );
+wpcpm_card_check( 'SEC-13 a student never sees the Administrator identity notice', false === strpos( $wpcpm_card_student_identity_notice, 'no longer matches the Learn account' ), true );
 
 // Prove the escaping assertions detect a regression by loading a temporary
 // copy whose esc_html() calls deliberately pass text through unchanged.
@@ -826,7 +826,7 @@ $wpcpm_card_mutated_escape_checks = array(
 	false === strpos( $wpcpm_card_mutated_html, '<script>identity(1)</script>' ),
 );
 
-wpcpm_card_check( 'U-D14 UI-09 removing esc_html makes all escaping checks fail', $wpcpm_card_mutated_escape_checks, array( false, false, false, false ) );
+wpcpm_card_check( 'SEC-15 U-D14 UI-09 removing esc_html makes all escaping checks fail', $wpcpm_card_mutated_escape_checks, array( false, false, false, false ) );
 
 unlink( $wpcpm_card_mutation_file );
 rmdir( $wpcpm_card_mutation_dir );
@@ -853,7 +853,7 @@ $GLOBALS['wpcpm_card_flash'] = array(
 );
 $wpcpm_card_identity_panel = WPCPM_Learn_Progress::panel( $wpcpm_card_student );
 wpcpm_card_check( 'identity outcome names the expected account', false !== strpos( $wpcpm_card_identity_panel, 'Student Report Card is for @adaexample.' ), true );
-wpcpm_card_check( 'identity outcome never trusts the Learn username as markup', false === strpos( $wpcpm_card_identity_panel, '<script' ), true );
+wpcpm_card_check( 'SEC-13 identity outcome never trusts the Learn username as markup', false === strpos( $wpcpm_card_identity_panel, '<script' ), true );
 
 $GLOBALS['wpcpm_card_current_user_id'] = 7;
 $GLOBALS['wpcpm_card_can_manage']      = true;
