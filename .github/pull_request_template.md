@@ -23,4 +23,4 @@ Fixes #
 - [ ] The docs are updated (README, INTEGRATION.md, a decision record if this decided something).
 - [ ] No secret and no real data anywhere in the change: no tokens, passwords, API keys, real names, usernames, emails or grades.
 - [ ] Words a person reads are in US English, use full product names ("Student Report Card", "Mentor Report Card") and plain hyphens, never long dashes.
-- [ ] If this touches `contract/`, it has the `contract` label, and both product owners have approved.
+- [ ] If this touches `contract/`, it has the `contract` label, and Maciej has approved it.
