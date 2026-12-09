@@ -655,10 +655,10 @@ ob_start();
 WPCPM_Learn_Progress::init();
 $wpcpm_learn_disabled_output = ob_get_clean();
 wpcpm_learn_check( 'disabled prints nothing', $wpcpm_learn_disabled_output, '' );
-wpcpm_learn_check( 'disabled registers no handlers', $GLOBALS['wpcpm_learn_test_actions'], array() );
+wpcpm_learn_check( 'SEC-20 disabled registers no handlers', $GLOBALS['wpcpm_learn_test_actions'], array() );
 wpcpm_learn_check( 'disabled registers no Learn API filter', $GLOBALS['wpcpm_learn_test_filters'], array() );
 wpcpm_learn_check( 'disabled leaves the public Learn API unchanged', WPCPM_Learn_Progress::learn_api_base( WPCPM_Learn::API ), WPCPM_Learn::API );
-wpcpm_learn_check( 'disabled does not start sync', $GLOBALS['wpcpm_learn_sync_calls'], 0 );
+wpcpm_learn_check( 'SEC-20 disabled does not start sync', $GLOBALS['wpcpm_learn_sync_calls'], 0 );
 
 $GLOBALS['wpcpm_learn_test_settings'] = array(
 	'learn_enabled'     => true,
@@ -669,7 +669,7 @@ $GLOBALS['wpcpm_learn_test_settings'] = array(
 );
 
 wpcpm_learn_check(
-	'settings use stable types',
+	'U-D15 settings use stable types',
 	WPCPM_Learn_Progress::settings(),
 	array(
 		'learn_enabled'     => true,
@@ -681,7 +681,7 @@ wpcpm_learn_check(
 );
 
 $GLOBALS['wpcpm_learn_test_settings']['learn_courses'] = array( 297853, 301001 );
-wpcpm_learn_check( 'a saved course ID list becomes stable text', WPCPM_Learn_Progress::settings()['learn_courses'], '297853,301001' );
+wpcpm_learn_check( 'U-D15 a saved course ID list becomes stable text', WPCPM_Learn_Progress::settings()['learn_courses'], '297853,301001' );
 wpcpm_learn_check( 'the enabled module points public Learn reads at the configured site', WPCPM_Learn_Progress::learn_api_base( WPCPM_Learn::API ), 'http://localhost:8882/wp-json/' );
 
 $wpcpm_learn_modules = array(
@@ -740,7 +740,7 @@ parse_str( (string) parse_url( $wpcpm_learn_authorize_url, PHP_URL_QUERY ), $wpc
 
 wpcpm_learn_check( 'authorize URL uses the Learn consent path', (string) parse_url( $wpcpm_learn_authorize_url, PHP_URL_PATH ), '/learn-link/authorize/' );
 wpcpm_learn_check(
-	'authorize URL has the five decoded parameters',
+	'U-D08 authorize URL has the five decoded parameters',
 	$wpcpm_learn_query,
 	array(
 		'client_id'            => 'dashboard-local',
@@ -783,17 +783,17 @@ $GLOBALS['wpcpm_learn_test_meta'][81] = array(
 	WPCPM_Learn_Progress::META_TOKEN        => 'sealed-token',
 	WPCPM_Learn_Progress::META_CACHE        => $wpcpm_learn_complete_cache,
 );
-wpcpm_learn_check( 'withdrawal takes priority over connected progress', WPCPM_Learn_Progress::state_for( 81 ), 'withdrawn' );
+wpcpm_learn_check( 'U-D10 withdrawal takes priority over connected progress', WPCPM_Learn_Progress::state_for( 81 ), 'withdrawn' );
 
 $GLOBALS['wpcpm_learn_test_meta'][82] = array(
 	WPCPM_Learn_Progress::META_CACHE => $wpcpm_learn_complete_cache,
 );
-wpcpm_learn_check( 'a student without a token has the not-connected state', WPCPM_Learn_Progress::state_for( 82 ), 'not_connected' );
+wpcpm_learn_check( 'U-D10 a student without a token has the not-connected state', WPCPM_Learn_Progress::state_for( 82 ), 'not_connected' );
 
 $GLOBALS['wpcpm_learn_test_meta'][83] = array(
 	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
 );
-wpcpm_learn_check( 'a connected student without cached progress is unavailable', WPCPM_Learn_Progress::state_for( 83 ), 'unavailable' );
+wpcpm_learn_check( 'U-D10 a connected student without cached progress is unavailable', WPCPM_Learn_Progress::state_for( 83 ), 'unavailable' );
 
 $wpcpm_learn_unavailable_codes = array(
 	'learn_progress_unavailable',
@@ -814,7 +814,7 @@ foreach ( $wpcpm_learn_unavailable_codes as $wpcpm_learn_error_index => $wpcpm_l
 		),
 	);
 	wpcpm_learn_check(
-		'a newer ' . $wpcpm_learn_error_code . ' error makes progress unavailable',
+		'I-D05 a newer ' . $wpcpm_learn_error_code . ' error makes progress unavailable',
 		WPCPM_Learn_Progress::state_for( $wpcpm_learn_error_student ),
 		'unavailable'
 	);
@@ -834,13 +834,13 @@ $GLOBALS['wpcpm_learn_test_meta'][90] = array(
 	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
 	WPCPM_Learn_Progress::META_CACHE => $wpcpm_learn_not_started_cache,
 );
-wpcpm_learn_check( 'all cached courses not started produce nothing-started', WPCPM_Learn_Progress::state_for( 90 ), 'nothing_started' );
+wpcpm_learn_check( 'U-D10 all cached courses not started produce nothing-started', WPCPM_Learn_Progress::state_for( 90 ), 'nothing_started' );
 
 $GLOBALS['wpcpm_learn_test_meta'][91] = array(
 	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
 	WPCPM_Learn_Progress::META_CACHE => $wpcpm_learn_complete_cache,
 );
-wpcpm_learn_check( 'a complete first configured course produces complete', WPCPM_Learn_Progress::state_for( 91 ), 'complete' );
+wpcpm_learn_check( 'U-D10 a complete first configured course produces complete', WPCPM_Learn_Progress::state_for( 91 ), 'complete' );
 
 $GLOBALS['wpcpm_learn_test_meta'][92] = array(
 	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
@@ -879,7 +879,7 @@ wpcpm_learn_check( 'a connected student creates no transient', $wpcpm_learn_conn
 
 $wpcpm_learn_valid = wpcpm_learn_connect_attempt( 54, true );
 wpcpm_learn_check( 'a valid Connect verifies the expected nonce action', $GLOBALS['wpcpm_learn_test_nonce'], WPCPM_Learn_Progress::ACTION_CONNECT );
-wpcpm_learn_check( 'a valid Connect creates one transient', count( $wpcpm_learn_valid['transient'] ), 1 );
+wpcpm_learn_check( 'I-D01 a valid Connect creates one transient', count( $wpcpm_learn_valid['transient'] ), 1 );
 
 if ( ! empty( $wpcpm_learn_valid['transient'] ) ) {
 	$wpcpm_learn_transient_key  = array_key_first( $wpcpm_learn_valid['transient'] );
@@ -913,7 +913,7 @@ wpcpm_learn_check( 'a callback without state makes no exchange', $wpcpm_learn_mi
 
 $wpcpm_learn_expired_state = wpcpm_learn_callback_attempt( 61, array( 'state' => 'expired-state' ) );
 wpcpm_learn_check(
-	'an expired state is read and deleted before the user check',
+	'SEC-11 an expired state is read and deleted before the user check',
 	$wpcpm_learn_expired_state['events'],
 	array(
 		'transient:get:wpcpm_learn_state_expired-state',
@@ -928,7 +928,7 @@ $wpcpm_learn_other_user = wpcpm_learn_callback_attempt(
 	array( 'state' => 'another-user' ),
 	array( 'user' => 99, 'verifier' => str_repeat( 'v', 64 ), 'at' => time() )
 );
-wpcpm_learn_check( 'another user gets the same expired outcome', $wpcpm_learn_other_user['flash'], array( 'learn' => 'learn_state' ) );
+wpcpm_learn_check( 'SEC-11 another user gets the same expired outcome', $wpcpm_learn_other_user['flash'], array( 'learn' => 'learn_state' ) );
 wpcpm_learn_check( 'another user state is consumed', $wpcpm_learn_other_user['transient'], array() );
 wpcpm_learn_check( 'another user state makes no exchange', $wpcpm_learn_other_user['exchange_calls'], array() );
 
@@ -960,7 +960,7 @@ wpcpm_learn_check( 'denial gets its own outcome', $wpcpm_learn_denied['flash'], 
 wpcpm_learn_check( 'denial makes no exchange', $wpcpm_learn_denied['exchange_calls'], array() );
 
 $wpcpm_learn_reused_state = wpcpm_learn_callback_attempt( 62, array( 'state' => 'denied-state', 'error' => 'access_denied' ) );
-wpcpm_learn_check( 'a reused state is expired even when denial is repeated', $wpcpm_learn_reused_state['flash'], array( 'learn' => 'learn_state' ) );
+wpcpm_learn_check( 'SEC-11 I-D04 a reused state is expired even when denial is repeated', $wpcpm_learn_reused_state['flash'], array( 'learn' => 'learn_state' ) );
 
 $wpcpm_learn_missing_code = wpcpm_learn_callback_attempt(
 	63,
@@ -985,12 +985,12 @@ wpcpm_learn_check(
 wpcpm_learn_check( 'an exchange error gets its own outcome', $wpcpm_learn_exchange_error['flash'], array( 'learn' => 'learn_exchange' ) );
 wpcpm_learn_check( 'an exchange error stores no connection meta', array_keys( $wpcpm_learn_exchange_error['meta'] ), array( 'wpcpm_student_program' ) );
 
-wpcpm_learn_check( 'identity accepts the same username', WPCPM_Learn_Progress::identity_matches( 'adaexample', 'adaexample' ), true );
-wpcpm_learn_check( 'identity ignores username case', WPCPM_Learn_Progress::identity_matches( 'AdaExample', 'adaexample' ), true );
+wpcpm_learn_check( 'U-D09 identity accepts the same username', WPCPM_Learn_Progress::identity_matches( 'adaexample', 'adaexample' ), true );
+wpcpm_learn_check( 'U-D09 identity ignores username case', WPCPM_Learn_Progress::identity_matches( 'AdaExample', 'adaexample' ), true );
 wpcpm_learn_check( 'identity accepts the matching profile slug', WPCPM_Learn_Progress::identity_matches( array( 'login-name', 'AdaExample' ), 'adaexample' ), true );
-wpcpm_learn_check( 'identity refuses another username', WPCPM_Learn_Progress::identity_matches( 'otherperson', 'adaexample' ), false );
+wpcpm_learn_check( 'U-D09 identity refuses another username', WPCPM_Learn_Progress::identity_matches( 'otherperson', 'adaexample' ), false );
 wpcpm_learn_check( 'identity refuses two different Learn names', WPCPM_Learn_Progress::identity_matches( array( 'login-name', 'other-profile' ), 'adaexample' ), false );
-wpcpm_learn_check( 'identity refuses a missing known username', WPCPM_Learn_Progress::identity_matches( 'adaexample', '' ), false );
+wpcpm_learn_check( 'U-D09 identity refuses a missing known username', WPCPM_Learn_Progress::identity_matches( 'adaexample', '' ), false );
 
 $wpcpm_learn_identity_meta = array(
 	WPCPM_Learn_Progress::META_TOKEN        => 'sealed:identity-token',
@@ -1032,7 +1032,7 @@ $wpcpm_learn_identity_error = wpcpm_learn_callback_attempt(
 	array( 'wpcpm_student_program' => array( 'username' => 'adaexample' ) ),
 	array( 'token' => $wpcpm_learn_token, 'username' => 'otherperson' )
 );
-wpcpm_learn_check( 'identity mismatch revokes once', $wpcpm_learn_identity_error['revoke_calls'], array( $wpcpm_learn_token ) );
+wpcpm_learn_check( 'SEC-13 I-D03 identity mismatch revokes once', $wpcpm_learn_identity_error['revoke_calls'], array( $wpcpm_learn_token ) );
 wpcpm_learn_check(
 	'identity mismatch keeps the two usernames for the contract message',
 	$wpcpm_learn_identity_error['flash'],
@@ -1044,7 +1044,7 @@ wpcpm_learn_check(
 		),
 	)
 );
-wpcpm_learn_check( 'identity mismatch stores no connection meta', array_keys( $wpcpm_learn_identity_error['meta'] ), array( 'wpcpm_student_program' ) );
+wpcpm_learn_check( 'SEC-13 I-D03 identity mismatch stores no connection meta', array_keys( $wpcpm_learn_identity_error['meta'] ), array( 'wpcpm_student_program' ) );
 
 $wpcpm_learn_missing_identity = wpcpm_learn_callback_attempt(
 	66,
@@ -1091,8 +1091,8 @@ $wpcpm_learn_success = wpcpm_learn_callback_attempt(
 	array( 'wpcpm_student_program' => array( 'username' => 'adaexample' ) ),
 	array( 'token' => $wpcpm_learn_token, 'username' => 'AdaExample' )
 );
-wpcpm_learn_check( 'success stores a sealed token', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_TOKEN ], 'sealed:' . $wpcpm_learn_token );
-wpcpm_learn_check( 'success never stores the plain token', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_TOKEN ] === $wpcpm_learn_token, false );
+wpcpm_learn_check( 'SEC-17 I-D02 success stores a sealed token', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_TOKEN ], 'sealed:' . $wpcpm_learn_token );
+wpcpm_learn_check( 'SEC-17 success never stores the plain token', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_TOKEN ] === $wpcpm_learn_token, false );
 wpcpm_learn_check( 'success records the connection time', abs( time() - $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_CONNECTED ] ) <= 2, true );
 wpcpm_learn_check( 'success stores the username Learn confirmed', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_USERNAME ], 'AdaExample' );
 wpcpm_learn_check( 'success records an empty optional profile slug', $wpcpm_learn_success['meta'][ WPCPM_Learn_Progress::META_PROFILE_SLUG ], '' );
@@ -1117,9 +1117,9 @@ $wpcpm_learn_withdraw_meta = array(
 	WPCPM_Learn_Progress::META_CACHE => array( 'fetched_at' => time(), 'courses' => array( 297853 => array( 'status' => 'in-progress' ) ) ),
 );
 $wpcpm_learn_withdraw_mentor = wpcpm_learn_withdraw_attempt( false, true, 71, true, 'Program decision.', $wpcpm_learn_withdraw_meta );
-wpcpm_learn_check( 'withdrawal checks the management capability first', $wpcpm_learn_withdraw_mentor['events'], array( 'capability' ) );
+wpcpm_learn_check( 'SEC-19 withdrawal checks the management capability first', $wpcpm_learn_withdraw_mentor['events'], array( 'capability' ) );
 wpcpm_learn_check( 'a mentor withdrawal never checks a nonce', $wpcpm_learn_withdraw_mentor['nonce'], '' );
-wpcpm_learn_check( 'a mentor withdrawal changes no student data', $wpcpm_learn_withdraw_mentor['meta'], $wpcpm_learn_withdraw_meta );
+wpcpm_learn_check( 'SEC-19 a mentor withdrawal changes no student data', $wpcpm_learn_withdraw_mentor['meta'], $wpcpm_learn_withdraw_meta );
 
 $wpcpm_learn_withdraw_no_nonce = wpcpm_learn_withdraw_attempt( true, false, 72, true, 'Program decision.', $wpcpm_learn_withdraw_meta );
 wpcpm_learn_check( 'withdrawal checks capability before its nonce', $wpcpm_learn_withdraw_no_nonce['events'], array( 'capability', 'nonce' ) );
@@ -1156,7 +1156,7 @@ $wpcpm_learn_active_meta = array(
 	WPCPM_Learn_Progress::META_REVOKE_PENDING => 'sealed:older-token',
 );
 $wpcpm_learn_withdraw_success = wpcpm_learn_withdraw_attempt( true, true, 77, true, 'Program decision.', $wpcpm_learn_active_meta );
-wpcpm_learn_check( 'a valid withdrawal revokes the unsealed token', $wpcpm_learn_withdraw_success['revoke'], array( 'plain-token' ) );
+wpcpm_learn_check( 'I-D06 a valid withdrawal revokes the unsealed token', $wpcpm_learn_withdraw_success['revoke'], array( 'plain-token' ) );
 wpcpm_learn_check( 'a valid withdrawal deletes the active token immediately', isset( $wpcpm_learn_withdraw_success['meta'][ WPCPM_Learn_Progress::META_TOKEN ] ), false );
 wpcpm_learn_check( 'a valid withdrawal deletes cached progress immediately', isset( $wpcpm_learn_withdraw_success['meta'][ WPCPM_Learn_Progress::META_CACHE ] ), false );
 wpcpm_learn_check( 'a confirmed revoke clears an older pending value', isset( $wpcpm_learn_withdraw_success['meta'][ WPCPM_Learn_Progress::META_REVOKE_PENDING ] ), false );
@@ -1199,7 +1199,7 @@ $wpcpm_learn_withdraw_revoke_error = wpcpm_learn_withdraw_attempt(
 wpcpm_learn_check( 'a failed revoke receives only the unsealed token', $wpcpm_learn_withdraw_revoke_error['revoke'], array( 'retry-token' ) );
 wpcpm_learn_check( 'a failed revoke removes the active token', isset( $wpcpm_learn_withdraw_revoke_error['meta'][ WPCPM_Learn_Progress::META_TOKEN ] ), false );
 wpcpm_learn_check( 'a failed revoke removes cached progress', isset( $wpcpm_learn_withdraw_revoke_error['meta'][ WPCPM_Learn_Progress::META_CACHE ] ), false );
-wpcpm_learn_check( 'a failed revoke keeps only the sealed token for retry', $wpcpm_learn_withdraw_revoke_error['meta'][ WPCPM_Learn_Progress::META_REVOKE_PENDING ], 'sealed:retry-token' );
+wpcpm_learn_check( 'I-D06 a failed revoke keeps only the sealed token for retry', $wpcpm_learn_withdraw_revoke_error['meta'][ WPCPM_Learn_Progress::META_REVOKE_PENDING ], 'sealed:retry-token' );
 wpcpm_learn_check( 'a failed remote revoke still tells the student', count( $wpcpm_learn_withdraw_revoke_error['mail'] ), 1 );
 
 $wpcpm_learn_withdraw_unseal_error = wpcpm_learn_withdraw_attempt(
@@ -1240,7 +1240,7 @@ $wpcpm_learn_allow_meta = array(
 $wpcpm_learn_allow_mentor = wpcpm_learn_allow_attempt( false, true, 81, true, $wpcpm_learn_allow_meta );
 wpcpm_learn_check( 'allow reconnect checks the management capability first', $wpcpm_learn_allow_mentor['events'], array( 'capability' ) );
 wpcpm_learn_check( 'a mentor cannot reach the allow reconnect nonce', $wpcpm_learn_allow_mentor['nonce'], '' );
-wpcpm_learn_check( 'a mentor gets a 403 from allow reconnect', $wpcpm_learn_allow_mentor['denied'], 403 );
+wpcpm_learn_check( 'SEC-19 a mentor gets a 403 from allow reconnect', $wpcpm_learn_allow_mentor['denied'], 403 );
 wpcpm_learn_check( 'a mentor cannot change withdrawal data', $wpcpm_learn_allow_mentor['meta'], $wpcpm_learn_allow_meta );
 
 $wpcpm_learn_allow_no_nonce = wpcpm_learn_allow_attempt( true, false, 82, true, $wpcpm_learn_allow_meta );
