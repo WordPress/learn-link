@@ -368,6 +368,7 @@ function absint( $value ) {
 require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress-card.php';
 require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-client.php';
 require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress.php';
+require_once WPCPM_PLUGIN_DIR . 'includes/modules/class-wpcpm-learn-progress-mentor.php';
 
 $wpcpm_card_failures = 0;
 $wpcpm_card_checks   = 0;
@@ -471,7 +472,7 @@ wpcpm_card_check( 'owner form uses POST', false !== strpos( $wpcpm_card_owner, '
 wpcpm_card_check( 'owner form uses admin-post', false !== strpos( $wpcpm_card_owner, 'action="https://dashboard.test/wp-admin/admin-post.php"' ), true );
 wpcpm_card_check( 'owner form names the connect action', false !== strpos( $wpcpm_card_owner, 'name="action" value="wpcpm_learn_connect"' ), true );
 wpcpm_card_check( 'owner form has a nonce', false !== strpos( $wpcpm_card_owner, 'value="nonce-wpcpm_learn_connect"' ), true );
-wpcpm_card_check( 'owner sees connect button', false !== strpos( $wpcpm_card_owner, '>Connect your Learn account</button>' ), true );
+wpcpm_card_check( 'U-D12 UI-01 owner sees connect button', false !== strpos( $wpcpm_card_owner, '>Connect your Learn account</button>' ), true );
 
 $wpcpm_card_administrator = WPCPM_Learn_Progress_Card::render(
 	'not_connected',
@@ -480,7 +481,7 @@ $wpcpm_card_administrator = WPCPM_Learn_Progress_Card::render(
 	array( 'is_owner' => false )
 );
 
-wpcpm_card_check( 'Administrator sees not connected', false !== strpos( $wpcpm_card_administrator, '>Not connected</p>' ), true );
+wpcpm_card_check( 'U-D12 UI-02 Administrator sees not connected', false !== strpos( $wpcpm_card_administrator, '>Not connected</p>' ), true );
 wpcpm_card_check( 'Administrator cannot start a connection', false === strpos( $wpcpm_card_administrator, '<form' ), true );
 
 $wpcpm_card_nothing_started = WPCPM_Learn_Progress_Card::render(
@@ -491,7 +492,7 @@ $wpcpm_card_nothing_started = WPCPM_Learn_Progress_Card::render(
 );
 
 wpcpm_card_check( 'nothing started names the connection date', false !== strpos( $wpcpm_card_nothing_started, 'Connected on October 16, 2026.' ), true );
-wpcpm_card_check( 'nothing started has its own message', false !== strpos( $wpcpm_card_nothing_started, 'You have not started the course yet.' ), true );
+wpcpm_card_check( 'U-D12 UI-03 nothing started has its own message', false !== strpos( $wpcpm_card_nothing_started, 'You have not started the course yet.' ), true );
 
 $wpcpm_card_nothing_started_missing = WPCPM_Learn_Progress_Card::render(
 	'nothing_started',
@@ -523,7 +524,7 @@ $wpcpm_card_unavailable = WPCPM_Learn_Progress_Card::render(
 	array()
 );
 
-wpcpm_card_check( 'unavailable without cache has its own message', false !== strpos( $wpcpm_card_unavailable, 'Learn did not answer just now. Try again in a few minutes.' ), true );
+wpcpm_card_check( 'U-D12 UI-08 unavailable without cache has its own message', false !== strpos( $wpcpm_card_unavailable, 'Learn did not answer just now. Try again in a few minutes.' ), true );
 wpcpm_card_check( 'unavailable without cache has no percentage', 0, preg_match( '/\d+%/', $wpcpm_card_unavailable ) );
 
 $wpcpm_card_progress_data = array(
@@ -552,7 +553,7 @@ $wpcpm_card_withdrawn     = WPCPM_Learn_Progress_Card::render(
 	array( 'withdrawn_at' => gmmktime( 0, 0, 0, 10, 17, 2026 ) )
 );
 
-wpcpm_card_check( 'withdrawn has its own message', false !== strpos( $wpcpm_card_withdrawn, 'This connection was withdrawn on October 17, 2026. Contact a program Administrator if you think this is a mistake.' ), true );
+wpcpm_card_check( 'U-D12 UI-06 withdrawn has its own message', false !== strpos( $wpcpm_card_withdrawn, 'This connection was withdrawn on October 17, 2026. Contact a program Administrator if you think this is a mistake.' ), true );
 wpcpm_card_check( 'withdrawn never renders cached percentage', 0, preg_match( '/\d+%/', $wpcpm_card_withdrawn ) );
 
 $wpcpm_card_allow_context = array(
@@ -620,14 +621,14 @@ $wpcpm_card_in_progress   = WPCPM_Learn_Progress_Card::render(
 	$wpcpm_card_context
 );
 
-wpcpm_card_check( 'in progress names the course with a stable heading ID', false !== strpos( $wpcpm_card_in_progress, 'id="wpcpm-learn-course-297853">Theme development</h5>' ), true );
+wpcpm_card_check( 'U-D12 UI-04 in progress names the course with a stable heading ID', false !== strpos( $wpcpm_card_in_progress, 'id="wpcpm-learn-course-297853">Theme development</h5>' ), true );
 wpcpm_card_check( 'the progress bar is labelled by the course heading', false !== strpos( $wpcpm_card_in_progress, 'aria-labelledby="wpcpm-learn-course-297853" max="100" value="50"' ), true );
 wpcpm_card_check( 'the percentage is visible outside the progress fallback', false !== strpos( $wpcpm_card_in_progress, 'class="wpcpm-learn__percent">50%</p>' ), true );
 wpcpm_card_check( 'in progress counts completed lessons', false !== strpos( $wpcpm_card_in_progress, '>2 of 6 lessons</p>' ), true );
 wpcpm_card_check( 'in progress names the update time', false !== strpos( $wpcpm_card_in_progress, 'Last updated October 18, 2026, 09:12' ), true );
 wpcpm_card_check( 'in progress explains who can withdraw the connection', false !== strpos( $wpcpm_card_in_progress, 'This connection lasts for the program. Only a program Administrator can withdraw it.' ), true );
 wpcpm_card_check( 'the connection footer does not send a student to a mentor', false === strpos( $wpcpm_card_in_progress, 'mentor' ), true );
-wpcpm_card_check( 'grouped lesson tables have scoped headings', 6, substr_count( $wpcpm_card_in_progress, '<th scope="col">' ) );
+wpcpm_card_check( 'UI-11 grouped lesson tables have scoped headings', 6, substr_count( $wpcpm_card_in_progress, '<th scope="col">' ) );
 wpcpm_card_check( 'lesson title comes from structure', false !== strpos( $wpcpm_card_in_progress, '>Introduction</th>' ), true );
 wpcpm_card_check( 'lesson titles use the existing WPCPM_Learn helper', $GLOBALS['wpcpm_card_title_reads'] > 0, true );
 wpcpm_card_check( 'missing lesson title has a fallback', false !== strpos( $wpcpm_card_in_progress, '>Lesson 14</th>' ), true );
@@ -638,7 +639,7 @@ wpcpm_card_check( 'failed quiz shows its grade and pass mark', false !== strpos(
 wpcpm_card_check( 'graded quiz shows its grade', false !== strpos( $wpcpm_card_in_progress, '>50%, graded</td>' ), true );
 wpcpm_card_check( 'ungraded quiz says it is waiting', false !== strpos( $wpcpm_card_in_progress, '>Waiting to be graded</td>' ), true );
 wpcpm_card_check( 'untaken quiz has its own result', false !== strpos( $wpcpm_card_in_progress, '>Not taken</td>' ), true );
-wpcpm_card_check( 'lesson title is escaped', false === strpos( $wpcpm_card_in_progress, '<script' ), true );
+wpcpm_card_check( 'U-D13 UI-09 lesson title is escaped', false === strpos( $wpcpm_card_in_progress, '<script' ), true );
 
 $wpcpm_card_three_modules = wpcpm_card_structure_fixture();
 $wpcpm_card_fixture_data  = wpcpm_card_cached_fixture( 'learn-progress-in-progress.json' );
@@ -689,7 +690,7 @@ wpcpm_card_check( 'one course lesson never uses the plural form', false === strp
 wpcpm_card_check( 'several lessons keep the plural form', false !== strpos( $wpcpm_card_in_progress, '>2 of 6 lessons</p>' ), true );
 
 $wpcpm_card_css = (string) file_get_contents( WPCPM_PLUGIN_DIR . 'assets/css/learn.css' );
-wpcpm_card_check( 'the three Learn forms expose a focus-within outline', substr_count( $wpcpm_card_css, ':focus-within' ), 3 );
+wpcpm_card_check( 'UI-11 the three Learn forms expose a focus-within outline', substr_count( $wpcpm_card_css, ':focus-within' ), 3 );
 wpcpm_card_check( 'buttons and the withdrawal reason expose focus-visible outlines', substr_count( $wpcpm_card_css, ':focus-visible' ), 2 );
 wpcpm_card_check( 'focus styles inherit a contrasting theme color', false !== strpos( $wpcpm_card_css, 'solid currentColor' ), true );
 
@@ -744,7 +745,7 @@ $wpcpm_card_complete = WPCPM_Learn_Progress_Card::render(
 	$wpcpm_card_context
 );
 
-wpcpm_card_check( 'complete names the completion date', false !== strpos( $wpcpm_card_complete, 'Completed on October 20, 2026.' ), true );
+wpcpm_card_check( 'U-D12 UI-05 complete names the completion date', false !== strpos( $wpcpm_card_complete, 'Completed on October 20, 2026.' ), true );
 wpcpm_card_check( 'complete shows one hundred percent', false !== strpos( $wpcpm_card_complete, 'class="wpcpm-learn__percent">100%</p>' ), true );
 
 $wpcpm_card_complete_dateless_data                                      = $wpcpm_card_complete_data;
@@ -760,7 +761,7 @@ $wpcpm_card_cached_unavailable = WPCPM_Learn_Progress_Card::render(
 	$wpcpm_card_context
 );
 
-wpcpm_card_check( 'unavailable with cache keeps the progress picture', false !== strpos( $wpcpm_card_cached_unavailable, 'class="wpcpm-learn__percent">50%</p>' ), true );
+wpcpm_card_check( 'U-D12 UI-07 unavailable with cache keeps the progress picture', false !== strpos( $wpcpm_card_cached_unavailable, 'class="wpcpm-learn__percent">50%</p>' ), true );
 wpcpm_card_check( 'unavailable with cache explains the stale picture', false !== strpos( $wpcpm_card_cached_unavailable, 'These are your results as of October 18, 2026, 09:12.' ), true );
 
 $wpcpm_card_escaped_context                       = $wpcpm_card_context;
@@ -772,7 +773,7 @@ $wpcpm_card_escaped_course                        = WPCPM_Learn_Progress_Card::r
 	$wpcpm_card_escaped_context
 );
 
-wpcpm_card_check( 'course title is escaped', false === strpos( $wpcpm_card_escaped_course, '<img' ), true );
+wpcpm_card_check( 'U-D13 UI-09 course title is escaped', false === strpos( $wpcpm_card_escaped_course, '<img' ), true );
 
 $wpcpm_card_identity_context = array(
 	'can_manage'      => true,
@@ -784,10 +785,10 @@ $wpcpm_card_identity_context = array(
 $wpcpm_card_identity_notice = WPCPM_Learn_Progress_Card::render( 'not_connected', array(), array(), $wpcpm_card_identity_context );
 wpcpm_card_check( 'the identity notice uses a status region', false !== strpos( $wpcpm_card_identity_notice, 'wpcpm-learn__identity-notice" role="status"' ), true );
 wpcpm_card_check( 'the identity notice names both accounts', false !== strpos( $wpcpm_card_identity_notice, '@&lt;script&gt;alert(1)&lt;/script&gt;new-name' ) && false !== strpos( $wpcpm_card_identity_notice, '@&lt;img src=x onerror=alert(1)&gt;verified-name' ), true );
-wpcpm_card_check( 'identity notice values are never executable markup', false === strpos( $wpcpm_card_identity_notice, '<script' ) && false === strpos( $wpcpm_card_identity_notice, '<img' ), true );
+wpcpm_card_check( 'SEC-13 identity notice values are never executable markup', false === strpos( $wpcpm_card_identity_notice, '<script' ) && false === strpos( $wpcpm_card_identity_notice, '<img' ), true );
 $wpcpm_card_identity_context['can_manage'] = false;
 $wpcpm_card_student_identity_notice = WPCPM_Learn_Progress_Card::render( 'not_connected', array(), array(), $wpcpm_card_identity_context );
-wpcpm_card_check( 'a student never sees the identity notice', false === strpos( $wpcpm_card_student_identity_notice, 'no longer matches the Learn account' ), true );
+wpcpm_card_check( 'SEC-13 a student never sees the Administrator identity notice', false === strpos( $wpcpm_card_student_identity_notice, 'no longer matches the Learn account' ), true );
 
 // Prove the escaping assertions detect a regression by loading a temporary
 // copy whose esc_html() calls deliberately pass text through unchanged.
@@ -825,7 +826,7 @@ $wpcpm_card_mutated_escape_checks = array(
 	false === strpos( $wpcpm_card_mutated_html, '<script>identity(1)</script>' ),
 );
 
-wpcpm_card_check( 'removing esc_html makes all escaping checks fail', $wpcpm_card_mutated_escape_checks, array( false, false, false, false ) );
+wpcpm_card_check( 'SEC-15 U-D14 UI-09 removing esc_html makes all escaping checks fail', $wpcpm_card_mutated_escape_checks, array( false, false, false, false ) );
 
 unlink( $wpcpm_card_mutation_file );
 rmdir( $wpcpm_card_mutation_dir );
@@ -852,7 +853,7 @@ $GLOBALS['wpcpm_card_flash'] = array(
 );
 $wpcpm_card_identity_panel = WPCPM_Learn_Progress::panel( $wpcpm_card_student );
 wpcpm_card_check( 'identity outcome names the expected account', false !== strpos( $wpcpm_card_identity_panel, 'Student Report Card is for @adaexample.' ), true );
-wpcpm_card_check( 'identity outcome never trusts the Learn username as markup', false === strpos( $wpcpm_card_identity_panel, '<script' ), true );
+wpcpm_card_check( 'SEC-13 identity outcome never trusts the Learn username as markup', false === strpos( $wpcpm_card_identity_panel, '<script' ), true );
 
 $GLOBALS['wpcpm_card_current_user_id'] = 7;
 $GLOBALS['wpcpm_card_can_manage']      = true;
@@ -1052,6 +1053,24 @@ $wpcpm_card_missing_cache_panel      = WPCPM_Learn_Progress::panel( $wpcpm_card_
 
 wpcpm_card_check( 'an owner without cache requests one refresh', $GLOBALS['wpcpm_card_refresh_calls'], array( array( 42, false ) ) );
 wpcpm_card_check( 'an unavailable panel without cache has no percentage', 0, preg_match( '/\d+%/', $wpcpm_card_missing_cache_panel ) );
+
+$wpcpm_card_mentor_cache = wpcpm_card_cached_fixture( 'learn-progress-in-progress.json' );
+$GLOBALS['wpcpm_card_meta'][51] = array(
+	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
+	WPCPM_Learn_Progress::META_CACHE => $wpcpm_card_mentor_cache,
+);
+$GLOBALS['wpcpm_card_meta'][52] = array();
+$GLOBALS['wpcpm_card_meta'][53] = array(
+	WPCPM_Learn_Progress::META_WITHDRAWN_AT => gmmktime( 9, 0, 0, 11, 4, 2026 ),
+);
+$GLOBALS['wpcpm_card_meta'][54] = array(
+	WPCPM_Learn_Progress::META_TOKEN => 'sealed-token',
+);
+
+wpcpm_card_check( 'U-D11 UI-10 mentor line summarizes connected progress', WPCPM_Learn_Progress_Mentor::line( 51 ), 'Learn: 50% of the track course, 4 of 8 lessons' );
+wpcpm_card_check( 'U-D11 UI-10 mentor line names a missing connection', WPCPM_Learn_Progress_Mentor::line( 52 ), 'Learn: not connected' );
+wpcpm_card_check( 'U-D11 UI-10 mentor line names a withdrawn connection', WPCPM_Learn_Progress_Mentor::line( 53 ), 'Learn: connection withdrawn' );
+wpcpm_card_check( 'U-D11 UI-10 mentor line names unavailable results', WPCPM_Learn_Progress_Mentor::line( 54 ), 'Learn: no results yet' );
 
 if ( 0 !== $wpcpm_card_failures ) {
 	echo "\n{$wpcpm_card_failures} FAILED ({$wpcpm_card_checks} checks)\n";

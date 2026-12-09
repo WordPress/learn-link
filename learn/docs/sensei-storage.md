@@ -125,3 +125,24 @@ Comparison verification was executed on a disposable WordPress Studio site runni
 ### 5.5 Production Storage Question (`WordPress/Learn#3732`) and `Automattic/sensei#8336`
 - **Production Learn repository status:** answered in `WordPress/Learn#3732` on 17 November 2026. `experimental_progress_storage` and its synchronization are off and the repository is `comments`, so `learn.wordpress.org` reads the comment storage on the latest Sensei LMS. That is the store the team tested first, and section 5.4 shows the custom tables give the same answer when both stores hold matching data.
 - **Public-function reading caveat (`Automattic/sensei#8336`):** the Sensei team confirmed in `Automattic/sensei#8336` that `Sensei_Utils::user_lesson_status()` reads the comment store directly, and recommended reading lesson and quiz statuses through the progress repositories before Learn turns on custom tables. They also pointed out that comparing matching data in both stores (section 5.4) cannot catch that dependency when the comments are out of date; see [decision record 006](../../docs/decisions/006-sensei-public-functions.md).
+
+### 5.6 Known Gap: Outdated Comments (#73)
+The Sensei team advised, in Automattic/sensei#8336 on 30 November 2026, testing a lesson whose latest progress is not in the comments. In Sensei 4.26.4, 4.27.0 and 4.28.0 that cannot happen on its own:
+- `Progress_Storage_Configuration::resolve()` reads the tables only when the tables storage, synchronization and the tables repository are all on.
+- With synchronization off, `Lesson_Progress_Repository_Factory::create()` returns the comments-only repository, so Sensei never touches the tables.
+- When Sensei reads the tables, `Table_Reading_Aggregate_Lesson_Progress_Repository::save()` also updates the comments on every lesson progress save.
+
+So in every setup Sensei allows today, the comments stay current and `Sensei_Utils::user_lesson_status()` sees the latest progress.
+
+`tests/stale-comments.php` makes the comments outdated on purpose. On a throwaway site that reads the tables, it completes a lesson without a quiz for `learnlink-learner-04` (enrolled, nothing done) in the tables only, through `Tables_Based_Lesson_Progress_Repository`, reads the course through `Reader\read_course()`, and then deletes the row it added, so it can run again. It is not part of `run-all.php`.
+
+Procedure: steps 1 and 2 of 5.4, on a new throwaway site, then switch `experimental_progress_storage_repository` to `'custom_tables'` and run:
+```bash
+wp eval-file wp-content/plugins/learn-progress-api/tests/stale-comments.php
+```
+
+Observed result on 5 December 2026, **WordPress 7.1.5**, **Sensei LMS 4.28.0**, **PHP 8.4**: seeding gave the same row counts as 5.4 (`sensei_lms_progress = 146`, `sensei_lms_quiz_submissions = 36`, `sensei_lms_quiz_answers = 50`, `sensei_lms_quiz_grades = 43`, `sensei_comments = 110`), and the check gave **`FAILED (3 of 12 checks failed)`**, the same on a second run:
+- Passed: Sensei reads the tables with synchronization on, reports the lesson complete, and has no lesson status comment for it; the reader lists the lesson; clean-up removed the row.
+- Failed: the reader reports the lesson `not-started` instead of `complete`, with no completion date, and the course `not-started` instead of `in-progress`.
+
+**Gap to close before Learn turns on the tables storage:** read lesson and quiz statuses through the progress repositories, only in `reader.php` and only to read (decision record 006). This check must then pass, and the comparison in 5.4 and the integration suites must be run again.
