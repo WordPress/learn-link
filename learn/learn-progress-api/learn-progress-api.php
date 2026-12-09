@@ -20,6 +20,21 @@ define( 'LEARN_PROGRESS_API_VERSION', '0.1.0' );
 
 load_files();
 
+register_activation_hook( LEARN_PROGRESS_API_FILE, __NAMESPACE__ . '\activate' );
+
+/**
+ * Add the consent screen's rule, then flush. On activation `init` has already run, so the rule is not registered yet.
+ *
+ * Only for the standalone plugin: a module in wporg-learn is never activated, so there the rule
+ * needs one `wp rewrite flush` after deploy (see #77).
+ *
+ * @return void
+ */
+function activate() {
+	Authorize\register_route();
+	flush_rewrite_rules();
+}
+
 /**
  * Load the plugin's files, in dependency order.
  *
