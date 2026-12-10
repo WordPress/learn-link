@@ -57,7 +57,7 @@ Every route either half adds, with how each one authenticates the caller and why
 | Learn | The "Learn Link connections" section of a user's profile, and `admin-post.php?action=learn_progress_revoke_grant` | A Learn administrator with `edit_users`, to withdraw a grant |
 | Dashboard | `admin-post.php?action=wpcpm_learn_connect` | The student, pressing "Connect your Learn account" |
 | Dashboard | `admin-post.php?action=wpcpm_learn_callback` | The student's browser, coming back from Learn |
-| Dashboard | `admin-post.php?action=wpcpm_learn_withdraw` and `wpcpm_learn_allow` | A program Administrator |
+| Dashboard | `admin-post.php?action=wpcpm_learn_withdraw` and `wpcpm_learn_allow` | An Administrator |
 
 The Dashboard registers its four handlers only while `learn_enabled` is on.
 
