@@ -40,11 +40,13 @@ studio wp eval-file wp-content/plugins/learn-progress-api/tests/run-all.php --pa
 
 To run a single integration suite, pass its path to `studio wp eval-file` instead of `run-all.php`.
 
-`contract-roundtrip.php` resolves `dashboard/includes/modules/class-wpcpm-learn-client.php` three folders above `tests/`, so it only runs from a `learn-link` checkout linked into the Learn site and is omitted from the `WordPress/Learn` pull request (#77), where `dashboard/` does not exist.
+`contract-roundtrip.php` resolves `dashboard/includes/modules/class-wpcpm-learn-client.php` three folders above `tests/`, so it only runs from a `learn-link` checkout linked into the Learn site. In the `WordPress/Learn` pull request (#77), where `dashboard/` and `contract/` do not exist, it and `integration-me.php` say so and exit with status 2, and `run-all.php` reports them as skipped: `ALL PASS (7 suites, N checks, 2 skipped)`.
 
 ### Storage comparison (throwaway site only)
 
 `compare-storage.php` is excluded from `run-all.php` because it writes to a throwaway WordPress + Sensei site to compare Sensei's two progress stores. See [learn/docs/sensei-storage.md](../learn/docs/sensei-storage.md) (section 5) for how to run it and the recorded results.
+
+`stale-comments.php` is excluded too: on a throwaway site that reads Sensei's tables, it completes a lesson in the tables only and checks what the reader reports. It fails on purpose today (`FAILED (3 of 12 checks failed)`), which is the gap to close before Learn turns on the tables storage. See section 5.6 of [learn/docs/sensei-storage.md](../learn/docs/sensei-storage.md).
 
 ### Learn suite inventory
 
