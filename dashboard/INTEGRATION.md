@@ -1124,6 +1124,18 @@ these three additions in `bin/docs-guides.php`:
 3. Add it after `'14-student-program'` in the mentor guide's `demote` array so
    its headings remain nested under "What your students read".
 
+The resulting additions are:
+
+```php
+// Student guide parts.
+'14-student-program',
+'15-student-learn-progress',
+
+// Mentor guide parts and demoted Student guide parts.
+'14-student-program',
+'15-student-learn-progress',
+```
+
 Then run `php bin/build-docs.php`. The generated Student and Mentor guides must
 contain the new section once each, and `bin/check-standards.sh` must remain
 green.
