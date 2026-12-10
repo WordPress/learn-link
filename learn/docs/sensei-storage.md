@@ -122,8 +122,9 @@ Comparison verification was executed on a disposable WordPress Studio site runni
    - Observed result across `learnlink-learner-04` (`0%`), `07` (`50%` / `33%`), `11` (`13%`, failed quiz), `14` (`50%`, ungraded quiz), and `17` (`100%` / `100%`, complete with manual 90% quiz grade): **`ALL PASS (18 checks)`** (`0` field differences).
 6. Delete the disposable site after capturing evidence.
 
-### 5.5 Production Storage Question (`WordPress/Learn#3732`)
-- **Production Learn repository status:** answered in `WordPress/Learn#3732` on 17 November 2026. `experimental_progress_storage` and its synchronization are off and the repository is `comments`, so learn.wordpress.org reads the comment storage, on the latest Sensei LMS. That is the store the team tested first. 5.4 shows the tables give the same answer while both stores match, and 5.6 records what the reader still needs before Learn turns on the tables.
+### 5.5 Production Storage Question (`WordPress/Learn#3732`) and `Automattic/sensei#8336`
+- **Production Learn repository status:** answered in `WordPress/Learn#3732` on 17 November 2026. `experimental_progress_storage` and its synchronization are off and the repository is `comments`, so `learn.wordpress.org` reads the comment storage on the latest Sensei LMS. That is the store the team tested first, and section 5.4 shows the custom tables give the same answer when both stores hold matching data.
+- **Public-function reading caveat (`Automattic/sensei#8336`):** the Sensei team confirmed in `Automattic/sensei#8336` that `Sensei_Utils::user_lesson_status()` reads the comment store directly, and recommended reading lesson and quiz statuses through the progress repositories before Learn turns on custom tables. They also pointed out that comparing matching data in both stores (section 5.4) cannot catch that dependency when the comments are out of date; see [decision record 006](../../docs/decisions/006-sensei-public-functions.md).
 
 ### 5.6 Known Gap: Outdated Comments (#73)
 The Sensei team advised, in Automattic/sensei#8336 on 30 November 2026, testing a lesson whose latest progress is not in the comments. In Sensei 4.26.4, 4.27.0 and 4.28.0 that cannot happen on its own:
