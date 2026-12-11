@@ -9,7 +9,7 @@ It has two halves, built together in this repository by a team of interns from C
 
 The two halves meet in one written agreement, the contract: [contract/learn-progress-v1.md](contract/learn-progress-v1.md). Read it first. It lets both halves be built at the same time, and it is the first thing a Meta team reviewer will read.
 
-**Status:** in development; both halves are being built against the contract in open pull requests. The contract was frozen on Monday 9 November 2026; it changes only by a new version. Nothing in this repository runs on learn.wordpress.org or wordpresseducation.org, and everything in it is invented data.
+**Status:** both halves are implemented, reviewed and merged, and pass their test suites ([docs/testing.md](docs/testing.md)). The written security review is in [docs/security-review.md](docs/security-review.md). The contract was frozen on Monday 9 November 2026; it changes only by a new version. The Dashboard half ran on a staging copy of wordpresseducation.org on 13 November 2026 ([docs/integration-day.md](docs/integration-day.md)), behind the `learn_enabled` switch, which is off by default. The pull request that proposes the Learn half to WordPress/Learn is open: [WordPress/Learn#3846](https://github.com/WordPress/Learn/pull/3846) ([#77](https://github.com/WordPress/learn-link/issues/77)). Nothing in this repository runs on learn.wordpress.org or wordpresseducation.org, and everything in it is invented data.
 
 ## What is where
 
@@ -19,14 +19,14 @@ The two halves meet in one written agreement, the contract: [contract/learn-prog
 | [`learn/`](learn/) | The Sensei extension for Learn WordPress. |
 | [`dashboard/`](dashboard/) | The new plugin files, in the same paths they will have in the plugin. [`INTEGRATION.md`](dashboard/INTEGRATION.md) lists the few lines to add to existing plugin files. |
 | [`seed/`](seed/) | Invented courses, twenty invented learners, one invented student and mentor, and a read-only check. |
-| [`docs/`](docs/) | [`architecture.md`](docs/architecture.md) and the decision records in [`docs/decisions/`](docs/decisions/). |
+| [`docs/`](docs/) | [`architecture.md`](docs/architecture.md) and the decision records in [`docs/decisions/`](docs/decisions/). [`testing.md`](docs/testing.md): how to run every test suite, and the last verified run. [`security-review.md`](docs/security-review.md): the written security review. [`integration-day.md`](docs/integration-day.md): the record of the staging test. [`demo.md`](docs/demo.md): the script of the final demo. [`pilot.md`](docs/pilot.md): what a pilot on the live site needs, and how to turn it off. |
 | [`.github/`](.github/) | Issue and pull request templates. |
 
 How we work (branches, pull requests, reviews, standards) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Run both halves locally in under 30 minutes
 
-You build two sites on your own computer, both with invented data: a Learn test site with Sensei LMS and twenty invented learners, and a Dashboard test site with the WPCredits Program Manager plugin and one invented student and mentor. Every command below was run end to end on fresh local sites on 16 October 2026, with WordPress Studio, Sensei LMS 4.26.4 and WPCredits Program Manager 1.122.27.
+You build two sites on your own computer, both with invented data: a Learn test site with Sensei LMS and twenty invented learners, and a Dashboard test site with the WPCredits Program Manager plugin and one invented student and mentor. Steps 2 and 3 were run end to end on fresh local sites on 16 October 2026, with WordPress Studio, Sensei LMS 4.26.4 and WPCredits Program Manager 1.122.27. Step 4 adds Learn Link to both sites, the way the team has run it since Phase 2, with Sensei LMS 4.26.4 and WPCredits Program Manager 1.123.107.
 
 ### 1. Install these first
 
@@ -138,13 +138,56 @@ studio wp user list --fields=ID,user_login,roles
 
 What you will see, and why it is fine: the Student Report Card shows Ada Example with her mentor Grace Example, and the "My course" link. The report form says "No Airtable Personal Access Token is configured". That is expected. **Never add an Airtable token to any test site:** the plugin's default base is the live one, and the data in it is real.
 
-### 4. Making the two sites talk to each other
+### 4. Add Learn Link to both sites and connect them
 
-- Both Studio sites run on your computer, so the Dashboard reaches Learn at `http://localhost:LEARN_PORT`. A server-to-server call with `wp_remote_get()` works (tested).
-- `wp_safe_remote_get()` refuses localhost ("A valid URL was not provided"). Use `wp_remote_get()` with the configured base URL, or allow the host with the `http_request_host_is_external` filter in development only.
-- Put Learn's address in a setting (`learn_base_url` in the contract and the design spec), never in the code.
+Replace `LEARN_PORT` and `DASHBOARD_PORT` with the ports Studio printed for each site.
+
+**On the Learn site.** Link the Learn half into the site instead of copying it, so the site always runs what is in your clone. Never copy files into the linked folder: they would be written into the repository.
+
+```bash
+# macOS or Linux
+ln -s ~/learn-link/learn/learn-progress-api ~/Studio/learn-link-learn/wp-content/plugins/learn-progress-api
+```
+
+```powershell
+# Windows (PowerShell): a directory junction
+New-Item -ItemType Junction -Path "$HOME\Studio\learn-link-learn\wp-content\plugins\learn-progress-api" -Target "$HOME\learn-link\learn\learn-progress-api"
+```
+
+```bash
+cd ~/Studio/learn-link-learn
+studio wp plugin activate learn-progress-api
+```
+
+Nothing answers until a client is registered. On a test site, register it in a must-use plugin outside this repository, `wp-content/mu-plugins/learn-link-local.php`, with the shape shown in [learn/README.md](learn/README.md): the client ID `wpcredits`, the redirect address `http://localhost:DASHBOARD_PORT/wp-admin/admin-post.php?action=wpcpm_learn_callback`, and the two course IDs from `studio wp post list --post_type=course --fields=ID,post_name`, the main test course first. On learn.wordpress.org, Meta registers the client.
+
+The seed creates `learnlink-learner-01` to `20` on Learn, but not the Dashboard's invented student. The identity check compares usernames, so create the same student on Learn, then sign in as that user and complete a lesson or two of "Learn Link Test Course":
+
+```bash
+studio wp user create learnlink-student-01 student01@example.test --role=subscriber --display_name="Ada Example"
+```
+
+**On the Dashboard site.** Copy the Dashboard half over the plugin, leaving out its two Markdown files, then apply every block in [dashboard/INTEGRATION.md](dashboard/INTEGRATION.md) to the plugin's existing files:
+
+```bash
+# macOS, Linux or Git Bash
+rsync -a --exclude README.md --exclude INTEGRATION.md ~/learn-link/dashboard/ ~/Studio/learn-link-dashboard/wp-content/plugins/wpcredits-program-manager/
+```
+
+```powershell
+# Windows (PowerShell); exit codes 0 to 7 mean success
+robocopy "$HOME\learn-link\dashboard" "$HOME\Studio\learn-link-dashboard\wp-content\plugins\wpcredits-program-manager" /E /XF README.md INTEGRATION.md
+```
+
+Then, in the Dashboard's admin, open the plugin's settings, Advanced tab, Learn Link section: turn on "Enable Learn Link", set "Learn site URL" to `http://localhost:LEARN_PORT`, "Client ID" to `wpcredits`, and "Course IDs" to the same two local course IDs. On the live site, "Course IDs" stays blank, so each student is read with their own track course.
+
+**Connect.** Sign in to the Dashboard as `learnlink-student-01`, open the Student Report Card and press "Connect your Learn account". Sign in to Learn as the same user and approve. Back on the card, the panel shows that student's progress. The cases to try next are in [docs/integration-day.md](docs/integration-day.md), and the full manual walk-through is in [docs/demo.md](docs/demo.md).
+
+Notes on how the two sites reach each other:
+
+- Both Studio sites run on your computer, so the Dashboard reaches Learn at `http://localhost:LEARN_PORT`. The module calls Learn with `wp_remote_get()`, `wp_remote_post()` and `wp_remote_request()`, which accept localhost; `wp_safe_remote_get()` would refuse it.
+- Learn's address is a setting, never in the code. It must use HTTPS everywhere except localhost.
 - If you use wp-env instead of Studio, PHP runs inside Docker, so the Dashboard must call `http://host.docker.internal:PORT`, while the browser still uses localhost. (Not tested by the program.)
-- Known gap for the connect flow: the Dashboard's invented student is `learnlink-student-01`, and the Learn learners are `learnlink-learner-01` to `20`. The identity check compares those usernames, so pick or create one matching pair on both sites before you test connecting end to end (Phase 2).
 
 ### 5. Run the plugin's tests
 
@@ -165,9 +208,11 @@ php bin/check-temp-litter.php
 bin/check-standards.sh
 ```
 
-### 6. Later: the real Learn codebase (optional, from Phase 2)
+Learn Link has its own suites in both halves: five Dashboard suites in `dashboard/bin/`, and the Learn suites in `learn/learn-progress-api/tests/`, which run with `php` alone or against the Learn site with `studio wp eval-file`. [docs/testing.md](docs/testing.md) lists every command, the number of checks in each suite, and the last verified run.
 
-To prepare the pull request to [WordPress/Learn](https://github.com/WordPress/Learn), run Learn itself, following its readme. Its Composer packages are fetched over SSH, so your GitHub SSH key must work first.
+### 6. Optional: the real Learn codebase
+
+The pull request to [WordPress/Learn](https://github.com/WordPress/Learn) adds the Learn half as a module of the `wporg-learn` plugin, in `wp-content/plugins/wporg-learn/inc/learn-progress-api/` ([decision record 003](docs/decisions/003-where-the-learn-code-lives.md)). To try it there, run Learn itself, following its readme. Its Composer packages are fetched over SSH, so your GitHub SSH key must work first.
 
 ```bash
 # Needs Docker, Node 20 (nvm), Yarn, Composer, SVN, and a GitHub SSH key.
@@ -182,9 +227,9 @@ yarn run wp-env stop     # later: yarn run wp-env start
 
 That site imports no courses. Use the same CSV files and seed scripts through wp-env's command line (`yarn run wp-env run cli wp ...`). Learn's environment runs PHP 7.4, so keep your code PHP 7.4 compatible.
 
-### Later still: the staging site
+### The staging site
 
-Before the Phase 2 integration day, the program sets up a staging copy of wordpresseducation.org with invented records, and you get your own access to it. Nobody on the team gets access to the live site or to learn.wordpress.org.
+The program keeps a staging copy of wordpresseducation.org with invented records, where Maciej installs a build of the plugin with the module. On the integration day it read a local Learn through a temporary tunnel ([decision record 007](docs/decisions/007-integration-tunnel.md), [docs/integration-day.md](docs/integration-day.md)). Nobody on the team has access to the live site or to learn.wordpress.org.
 
 ## Background reading
 

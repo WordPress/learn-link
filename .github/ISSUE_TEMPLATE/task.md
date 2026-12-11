@@ -19,4 +19,4 @@ labels: []
 
 ## Notes
 
-<!-- Label it learn, dashboard, contract, docs or security, and set the phase milestone. Ideas for after this term get the label "later". -->
+<!-- Label it learn, dashboard, contract, docs, security or accessibility, and set the phase milestone. Ideas for after this term get the label "later". -->
