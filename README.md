@@ -30,7 +30,7 @@ You build two sites on your own computer, both with invented data: a Learn test 
 
 ### 1. Install these first
 
-- [WordPress Studio](https://developer.wordpress.com/studio/) (free). It runs local WordPress sites without Docker and includes WP-CLI as `studio wp`. Turn on Studio CLI for terminal in the app's Settings tab ([Studio CLI guide](https://developer.wordpress.com/docs/developer-tools/studio/cli/)).
+- [WordPress Studio](https://wordpress.studio/) (free). It runs local WordPress sites without Docker and includes WP-CLI as `studio wp`. Turn on Studio CLI for terminal in the app's Settings tab ([WordPress Studio CLI guide](https://wordpress.studio/docs/cli/)).
 - Git, a GitHub account with an SSH key, and a code editor (for example VS Code).
 - PHP 7.4 or newer on the command line, to run the plugin's test suites; Composer and PHP_CodeSniffer with the WordPress Coding Standards, for the standards check.
 - Later, only for the real Learn codebase (step 6): Docker Desktop, Node 20 with nvm, Yarn and SVN.
